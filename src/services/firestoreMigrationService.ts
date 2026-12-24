@@ -2,11 +2,13 @@ import {
   collection,
   doc,
   getCountFromServer,
+  getDoc,
   getDocs,
   limit,
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import {
@@ -124,14 +126,16 @@ export async function ensureBootstrapAdminProfile(): Promise<void> {
   if (!user || !user.emailVerified || !user.email) return;
   const uid = sanitizeFirestoreId(user.uid, 'ADM');
   const path = `admins/${uid}`;
+  const ref = doc(db, 'admins', uid);
+  const displayName = (user.displayName || user.email.split('@')[0]).slice(0, 120);
   try {
-    await setDoc(
-      doc(db, 'admins', uid),
-      {
+    const existingSnap = await getDoc(ref);
+    if (!existingSnap.exists()) {
+      await setDoc(ref, {
         adminId: uid.slice(0, 64),
         uid,
         email: user.email,
-        displayName: (user.displayName || user.email.split('@')[0]).slice(0, 120),
+        displayName,
         role: 'SUPER_ADMIN',
         status: 'APPROVED',
         driveAccessStatus: 'GRANTED',
@@ -141,9 +145,21 @@ export async function ensureBootstrapAdminProfile(): Promise<void> {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         updatedBy: user.email,
-      },
-      { merge: true }
-    );
+      });
+    } else {
+      const current = existingSnap.data() || {};
+      const nextVersion = Math.max(1, Number(current.version || 1) + 1);
+      await updateDoc(ref, {
+        displayName,
+        status: 'APPROVED',
+        driveAccessStatus: 'GRANTED',
+        sheetAccessStatus: 'GRANTED',
+        approvedBy: user.email,
+        version: nextVersion,
+        updatedAt: serverTimestamp(),
+        updatedBy: user.email,
+      });
+    }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
