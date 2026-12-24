@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  PUBLIC_APPS_SCRIPT_ENDPOINT,
   SHARED_CLOUD_RUN_ORIGIN,
   isStaticNoServerHost,
   normalizeBasePath,
@@ -43,7 +44,7 @@ test('static GitHub Pages hosts resolve API URLs to live Cloud Run backend while
   assert.equal(resolveDefaultApiEndpoint('my-app.vercel.app', ''), '/api/fledx');
   assert.equal(
     resolveDefaultApiEndpoint('abdulrehman.github.io', ''),
-    `${SHARED_CLOUD_RUN_ORIGIN}/api/fledx`
+    PUBLIC_APPS_SCRIPT_ENDPOINT
   );
   assert.equal(
     resolveDefaultApiEndpoint('abdulrehman.github.io', 'https://script.google.com/macros/s/123/exec'),

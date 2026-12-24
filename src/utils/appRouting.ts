@@ -3,6 +3,9 @@ export type FledxAppMode = 'rider' | 'admin' | 'forms' | 'mechanic' | 'code';
 export const SHARED_CLOUD_RUN_ORIGIN =
   'https://ais-pre-gfbejxfum4f7x6coxtsskp-1008582889432.europe-west2.run.app';
 
+export const PUBLIC_APPS_SCRIPT_ENDPOINT =
+  'https://script.google.com/macros/s/AKfycbzYUM4aQKuKVTOWkDH6oXhRMyr3PoJPwTeY7W2y0BjaIicD8-AuwDq3e_bQa-8rRKalDw/exec';
+
 export function resolveStandaloneApp(
   pathname: string,
   hash = '',
@@ -74,9 +77,13 @@ export function resolveServerApiUrl(
 export function resolveDefaultApiEndpoint(
   hostname?: string,
   storedEndpoint?: string,
-  remoteOrigin = SHARED_CLOUD_RUN_ORIGIN
+  remoteOrigin = SHARED_CLOUD_RUN_ORIGIN,
+  publicAppsScriptEndpoint = PUBLIC_APPS_SCRIPT_ENDPOINT
 ): string {
   const cleanStored = String(storedEndpoint || '').trim();
   if (cleanStored) return cleanStored;
+  if (isStaticNoServerHost(hostname) && publicAppsScriptEndpoint) {
+    return publicAppsScriptEndpoint;
+  }
   return resolveServerApiUrl('/api/fledx', hostname, remoteOrigin);
 }

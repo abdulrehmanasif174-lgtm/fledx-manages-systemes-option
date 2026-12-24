@@ -13,7 +13,7 @@ export interface ApiResponse<T = unknown> {
   data: T;
 }
 
-const DEFAULT_API_TIMEOUT_MS = 14_000;
+const DEFAULT_API_TIMEOUT_MS = 25_000;
 const UPLOAD_API_TIMEOUT_MS = 60_000;
 
 const ENDPOINT_STORAGE_KEY = 'fledx_api_endpoint';
@@ -147,10 +147,15 @@ async function executeFledxFetch<T = unknown>(
     ...(sendTokenInBody ? { token } : {}),
     ...sanitizedPayload,
   };
-  const headers: Record<string, string> = {
-    'Content-Type': isExternalGas ? 'text/plain;charset=utf-8' : 'application/json',
-    'Cache-Control': 'no-cache, no-store, must-revalidate',
-  };
+  const headers: Record<string, string> = isExternalGas
+    ? {
+        // Keep this a CORS simple request so Google Apps Script never fails an OPTIONS preflight
+        'Content-Type': 'text/plain;charset=utf-8',
+      }
+    : {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      };
   if (token && !isExternalGas) {
     headers.Authorization = `Bearer ${token}`;
   }
