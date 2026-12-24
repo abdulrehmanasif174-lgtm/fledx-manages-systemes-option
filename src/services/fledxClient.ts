@@ -13,7 +13,7 @@ export interface ApiResponse<T = unknown> {
   data: T;
 }
 
-const DEFAULT_API_TIMEOUT_MS = 25_000;
+const DEFAULT_API_TIMEOUT_MS = 35_000;
 const UPLOAD_API_TIMEOUT_MS = 60_000;
 
 const ENDPOINT_STORAGE_KEY = 'fledx_api_endpoint';
@@ -49,6 +49,14 @@ function notifyNetworkState(state: 'healthy' | 'degraded', message = '') {
 export function getBackendApiUrl(apiPath: string): string {
   const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
   return resolveServerApiUrl(apiPath, hostname);
+}
+
+export function getHealthCheckUrl(): string {
+  const endpoint = getApiEndpoint();
+  if (/^https:\/\/script\.google\.com\//i.test(endpoint)) {
+    return endpoint;
+  }
+  return getBackendApiUrl('/api/health');
 }
 
 export function getApiEndpoint(): string {

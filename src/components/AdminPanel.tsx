@@ -1571,6 +1571,8 @@ export default function AdminPanel() {
                 if (apiRes.success && apiRes.data?.token && apiRes.data?.admin) {
                   setAdminToken(apiRes.data.token);
                   setAdmin(apiRes.data.admin);
+                } else if (/unknown api action/i.test(String(apiRes.message || ''))) {
+                  setLoginErr('On the 24/7 free Google Sheet server, please sign in above using your Admin Email and Password (e.g. admin@fledx.ae).');
                 } else {
                   setLoginErr(apiRes.message || 'Your Gmail account is not authorized as an Admin.');
                 }

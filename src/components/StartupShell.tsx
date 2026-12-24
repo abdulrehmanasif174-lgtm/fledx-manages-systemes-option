@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, RefreshCw, RotateCcw, WifiOff } from 'lucide-react';
-import { getBackendApiUrl } from '../services/fledxClient.ts';
+import { getHealthCheckUrl } from '../services/fledxClient.ts';
 import {
   classifyStartupFailure,
   probeBackendHealth,
@@ -47,7 +47,7 @@ export const StartupShell: React.FC<StartupShellProps> = ({
 
   const runHealthProbe = async () => {
     setProbing(true);
-    const res = await probeBackendHealth(getBackendApiUrl('/api/health'), 8000);
+    const res = await probeBackendHealth(getHealthCheckUrl(), 12000);
     setHealthResult(res);
     setProbing(false);
     if (res.ok && onRetry) {
@@ -55,13 +55,13 @@ export const StartupShell: React.FC<StartupShellProps> = ({
     }
   };
 
-  // After 5s on a loading screen, run one non-blocking /api/health probe to surface real backend readiness
+  // After 5s on a loading screen, run one non-blocking health probe to surface real backend readiness
   useEffect(() => {
     if (computedFailure || elapsedSec !== 5 || healthResult || probing) return;
     let cancelled = false;
     (async () => {
       setProbing(true);
-      const res = await probeBackendHealth(getBackendApiUrl('/api/health'), 7000);
+      const res = await probeBackendHealth(getHealthCheckUrl(), 12000);
       if (!cancelled) {
         setHealthResult(res);
         setProbing(false);
