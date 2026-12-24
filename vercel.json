@@ -1,0 +1,31 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://ais-pre-gfbejxfum4f7x6coxtsskp-1008582889432.europe-west2.run.app/api/$1"
+    },
+    {
+      "source": "/((?!api/|assets/|icons/|rider/icons/|rider/manifest\\.webmanifest|rider/sw\\.js|admin/icons/|admin/manifest\\.webmanifest|admin/sw\\.js|mechanic/icons/|mechanic/manifest\\.webmanifest|mechanic/sw\\.js|forms/icons/|forms/manifest\\.webmanifest|forms/sw\\.js|offline\\.html|.*\\..*).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)/manifest.webmanifest",
+      "headers": [
+        { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
+    {
+      "source": "/(.*)/sw.js",
+      "headers": [
+        { "key": "Content-Type", "value": "application/javascript; charset=utf-8" },
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    }
+  ]
+}

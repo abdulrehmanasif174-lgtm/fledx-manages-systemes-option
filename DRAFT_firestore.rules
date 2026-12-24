@@ -1,0 +1,663 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapSuperAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'abdulrehmanasif174@gmail.com';
+    }
+
+    function adminDocPath(uid) {
+      return /databases/$(database)/documents/admins/$(uid);
+    }
+
+    function hasApprovedAdminDoc() {
+      return isVerifiedEmail()
+        && exists(adminDocPath(request.auth.uid))
+        && get(adminDocPath(request.auth.uid)).data.status == 'APPROVED';
+    }
+
+    function adminRole() {
+      return isBootstrapSuperAdmin()
+        ? 'SUPER_ADMIN'
+        : (hasApprovedAdminDoc() ? get(adminDocPath(request.auth.uid)).data.role : 'NONE');
+    }
+
+    function isSuperAdmin() {
+      return isBootstrapSuperAdmin() || adminRole() == 'SUPER_ADMIN';
+    }
+
+    function isAdminWriter() {
+      return isSuperAdmin() || adminRole() in ['ADMIN', 'MANAGER'];
+    }
+
+    function isAdminReader() {
+      return isSuperAdmin() || adminRole() in ['ADMIN', 'MANAGER', 'VIEWER'];
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNumber(data, key) {
+      return !(key in data) || (data[key] is number);
+    }
+
+    function isOptBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isValidVersion(data) {
+      return ('version' in data) && data.version is number && data.version >= 1;
+    }
+
+    function isValidCreateTimestamps(data) {
+      return data.createdAt == request.time && data.updatedAt == request.time;
+    }
+
+    function isValidUpdateTimestamps(data) {
+      return data.createdAt == existing().createdAt && data.updatedAt == request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['adminId', 'uid', 'email', 'displayName', 'role', 'status', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'adminId', 'uid', 'email', 'displayName', 'role', 'status',
+          'driveAccessStatus', 'sheetAccessStatus', 'approvedBy',
+          'version', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.adminId)
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'VIEWER']
+        && data.status in ['PENDING_APPROVAL', 'APPROVED', 'SUSPENDED', 'REVOKED']
+        && (!( 'driveAccessStatus' in data ) || data.driveAccessStatus in ['NONE', 'GRANTED', 'REVOKED'])
+        && (!( 'sheetAccessStatus' in data ) || data.sheetAccessStatus in ['NONE', 'GRANTED', 'REVOKED'])
+        && isOptString(data, 'approvedBy', 180)
+        && isOptString(data, 'updatedBy', 180)
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRider(data) {
+      return data.keys().hasAll(['riderId', 'fullName', 'status', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'riderId', 'fullName', 'mobile', 'email', 'ownerUid', 'project',
+          'bikeBrand', 'bikeOwner', 'workLocation', 'status', 'profilePhotoFileId',
+          'profileLocked', 'isDeleted', 'sourceSystem',
+          'version', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.riderId)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 140
+        && data.status in ['PENDING', 'ACTIVE', 'APPROVED', 'SUSPENDED', 'INACTIVE', 'REJECTED']
+        && isOptString(data, 'mobile', 40)
+        && isOptString(data, 'email', 180)
+        && isOptString(data, 'ownerUid', 128)
+        && isOptString(data, 'project', 100)
+        && isOptString(data, 'bikeBrand', 80)
+        && isOptString(data, 'bikeOwner', 120)
+        && isOptString(data, 'workLocation', 120)
+        && isOptString(data, 'profilePhotoFileId', 160)
+        && isOptBool(data, 'profileLocked')
+        && isOptBool(data, 'isDeleted')
+        && isOptString(data, 'sourceSystem', 60)
+        && isOptString(data, 'updatedBy', 180)
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBike(data) {
+      return data.keys().hasAll(['bikeId', 'registrationNumber', 'bikeStatus', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'bikeId', 'bikeBrand', 'bikeModel', 'registrationNumber', 'chassisNumber',
+          'engineNumber', 'currentKm', 'bikeStatus', 'bikeOwner', 'workLocation',
+          'parkingLocation', 'mulkiyaFileId', 'mulkiyaExpiry', 'assignedRiderId',
+          'isDeleted', 'sourceSystem', 'version', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.bikeId)
+        && data.registrationNumber is string && data.registrationNumber.size() >= 1 && data.registrationNumber.size() <= 40
+        && data.bikeStatus in ['AVAILABLE', 'ASSIGNED', 'PARKING', 'MAINTENANCE', 'DAMAGED', 'INACTIVE']
+        && isOptString(data, 'bikeBrand', 80)
+        && isOptString(data, 'bikeModel', 80)
+        && isOptString(data, 'chassisNumber', 80)
+        && isOptString(data, 'engineNumber', 80)
+        && isOptNumber(data, 'currentKm')
+        && isOptString(data, 'bikeOwner', 120)
+        && isOptString(data, 'workLocation', 120)
+        && isOptString(data, 'parkingLocation', 120)
+        && isOptString(data, 'mulkiyaFileId', 160)
+        && isOptString(data, 'mulkiyaExpiry', 40)
+        && isOptString(data, 'assignedRiderId', 64)
+        && isOptBool(data, 'isDeleted')
+        && isOptString(data, 'sourceSystem', 60)
+        && isOptString(data, 'updatedBy', 180)
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMechanic(data) {
+      return data.keys().hasAll(['mechanicId', 'fullName', 'status', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'mechanicId', 'fullName', 'mobile', 'email', 'ownerUid', 'workshop',
+          'specialization', 'role', 'status', 'isActive', 'isDeleted',
+          'version', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.mechanicId)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 140
+        && data.status in ['PENDING', 'APPROVED', 'SUSPENDED', 'INACTIVE']
+        && isOptString(data, 'mobile', 40)
+        && isOptString(data, 'email', 180)
+        && isOptString(data, 'ownerUid', 128)
+        && isOptString(data, 'workshop', 120)
+        && isOptString(data, 'specialization', 120)
+        && isOptString(data, 'role', 60)
+        && isOptBool(data, 'isActive')
+        && isOptBool(data, 'isDeleted')
+        && isOptString(data, 'updatedBy', 180)
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssignment(data) {
+      return data.keys().hasAll(['assignmentId', 'riderId', 'bikeId', 'assignmentStatus', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'assignmentId', 'riderId', 'riderName', 'ownerUid', 'bikeId',
+          'bikeBrand', 'registrationNumber', 'workLocation', 'assignedDate',
+          'assignmentStatus', 'version', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.assignmentId)
+        && isValidId(data.riderId)
+        && isValidId(data.bikeId)
+        && data.assignmentStatus in ['ACTIVE', 'INACTIVE', 'RETURNED']
+        && isOptString(data, 'riderName', 140)
+        && isOptString(data, 'ownerUid', 128)
+        && isOptString(data, 'bikeBrand', 80)
+        && isOptString(data, 'registrationNumber', 40)
+        && isOptString(data, 'workLocation', 120)
+        && isOptString(data, 'assignedDate', 40)
+        && isOptString(data, 'updatedBy', 180)
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHandover(data) {
+      return data.keys().hasAll(['handoverId', 'riderId', 'bikeId', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'handoverId', 'riderId', 'riderName', 'bikeId', 'registrationNumber',
+          'project', 'workLocation', 'mulkiyaGiven', 'helmetGiven', 'bikePhotoFileId',
+          'handoverDate', 'handoverTime', 'remarks', 'adminEmail',
+          'version', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.handoverId)
+        && isValidId(data.riderId)
+        && isValidId(data.bikeId)
+        && isOptString(data, 'riderName', 140)
+        && isOptString(data, 'registrationNumber', 40)
+        && isOptString(data, 'project', 100)
+        && isOptString(data, 'workLocation', 120)
+        && isOptString(data, 'mulkiyaGiven', 40)
+        && isOptString(data, 'helmetGiven', 40)
+        && isOptString(data, 'bikePhotoFileId', 160)
+        && isOptString(data, 'handoverDate', 40)
+        && isOptString(data, 'handoverTime', 20)
+        && isOptString(data, 'remarks', 500)
+        && isOptString(data, 'adminEmail', 180)
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReceiving(data) {
+      return data.keys().hasAll(['receivingId', 'riderId', 'bikeId', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'receivingId', 'riderId', 'riderName', 'bikeId', 'registrationNumber',
+          'receivingDate', 'receivingTime', 'bikeCondition', 'nextBikeStatus',
+          'parkingLocation', 'photoFileIds', 'penaltyProposed', 'penaltyAmount',
+          'remarks', 'adminEmail', 'version', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.receivingId)
+        && isValidId(data.riderId)
+        && isValidId(data.bikeId)
+        && isOptString(data, 'riderName', 140)
+        && isOptString(data, 'registrationNumber', 40)
+        && isOptString(data, 'receivingDate', 40)
+        && isOptString(data, 'receivingTime', 20)
+        && isOptString(data, 'bikeCondition', 120)
+        && isOptString(data, 'nextBikeStatus', 40)
+        && isOptString(data, 'parkingLocation', 120)
+        && isOptString(data, 'photoFileIds', 600)
+        && isOptBool(data, 'penaltyProposed')
+        && isOptNumber(data, 'penaltyAmount')
+        && isOptString(data, 'remarks', 500)
+        && isOptString(data, 'adminEmail', 180)
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocument(data) {
+      return data.keys().hasAll(['documentId', 'documentType', 'reviewStatus', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'documentId', 'riderId', 'ownerUid', 'bikeId', 'documentType',
+          'driveFileId', 'fileName', 'uploadDate', 'expiryDate', 'reviewStatus',
+          'adminRemarks', 'reviewedBy', 'isDeleted', 'version', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.documentId)
+        && data.documentType is string && data.documentType.size() >= 1 && data.documentType.size() <= 80
+        && data.reviewStatus in ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED']
+        && isOptString(data, 'riderId', 64)
+        && isOptString(data, 'ownerUid', 128)
+        && isOptString(data, 'bikeId', 64)
+        && isOptString(data, 'driveFileId', 160)
+        && isOptString(data, 'fileName', 220)
+        && isOptString(data, 'uploadDate', 40)
+        && isOptString(data, 'expiryDate', 40)
+        && isOptString(data, 'adminRemarks', 500)
+        && isOptString(data, 'reviewedBy', 180)
+        && isOptBool(data, 'isDeleted')
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMulkiya(data) {
+      return data.keys().hasAll(['mulkiyaId', 'bikeId', 'mulkiyaStatus', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'mulkiyaId', 'bikeId', 'registrationNumber', 'driveFileId',
+          'expiryDate', 'mulkiyaStatus', 'isDeleted', 'version', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.mulkiyaId)
+        && isValidId(data.bikeId)
+        && data.mulkiyaStatus in ['VALID', 'EXPIRING_SOON', 'EXPIRED', 'NOT_UPLOADED']
+        && isOptString(data, 'registrationNumber', 40)
+        && isOptString(data, 'driveFileId', 160)
+        && isOptString(data, 'expiryDate', 40)
+        && isOptBool(data, 'isDeleted')
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOilChange(data) {
+      return data.keys().hasAll(['oilChangeId', 'workflowStatus', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'oilChangeId', 'riderId', 'riderName', 'ownerUid', 'bikeId',
+          'registrationNumber', 'mechanicId', 'submittedKm', 'actualServiceKm',
+          'workflowStatus', 'requestDate', 'invoiceNumber', 'invoiceDriveFileId',
+          'remarks', 'version', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.oilChangeId)
+        && data.workflowStatus is string && data.workflowStatus.size() >= 1 && data.workflowStatus.size() <= 60
+        && isOptString(data, 'riderId', 64)
+        && isOptString(data, 'riderName', 140)
+        && isOptString(data, 'ownerUid', 128)
+        && isOptString(data, 'bikeId', 64)
+        && isOptString(data, 'registrationNumber', 40)
+        && isOptString(data, 'mechanicId', 64)
+        && isOptNumber(data, 'submittedKm')
+        && isOptNumber(data, 'actualServiceKm')
+        && isOptString(data, 'requestDate', 40)
+        && isOptString(data, 'invoiceNumber', 80)
+        && isOptString(data, 'invoiceDriveFileId', 160)
+        && isOptString(data, 'remarks', 500)
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRegistrationRequest(data) {
+      return data.keys().hasAll(['requestId', 'requesterUid', 'requestType', 'fullName', 'status', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'requestId', 'requesterUid', 'requestType', 'fullName', 'email',
+          'mobile', 'requestedRole', 'status', 'notes', 'reviewedBy',
+          'version', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.requestId)
+        && isValidId(data.requesterUid)
+        && data.requestType in ['ADMIN_GMAIL', 'RIDER', 'MECHANIC', 'DOCUMENT_CHANGE', 'GENERAL']
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 140
+        && data.status in ['PENDING', 'APPROVED', 'REJECTED']
+        && (!( 'requestedRole' in data ) || data.requestedRole in ['ADMIN', 'MANAGER', 'VIEWER', 'RIDER', 'MECHANIC'])
+        && isOptString(data, 'email', 180)
+        && isOptString(data, 'mobile', 40)
+        && isOptString(data, 'notes', 500)
+        && isOptString(data, 'reviewedBy', 180)
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['logId', 'action', 'createdAt'])
+        && data.keys().hasOnly([
+          'logId', 'actorUid', 'actorEmail', 'userType', 'userId',
+          'action', 'description', 'timestampText', 'createdAt'
+        ])
+        && isValidId(data.logId)
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 100
+        && isOptString(data, 'actorUid', 128)
+        && isOptString(data, 'actorEmail', 180)
+        && isOptString(data, 'userType', 40)
+        && isOptString(data, 'userId', 80)
+        && isOptString(data, 'description', 1000)
+        && isOptString(data, 'timestampText', 60)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDeletedRecord(data) {
+      return data.keys().hasAll(['deletionId', 'collectionName', 'recordId', 'restored', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'deletionId', 'collectionName', 'recordId', 'deletedBy', 'reason',
+          'restored', 'restoredBy', 'propagatedToSheets', 'snapshot',
+          'version', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.deletionId)
+        && data.collectionName is string && data.collectionName.size() >= 1 && data.collectionName.size() <= 80
+        && data.recordId is string && data.recordId.size() >= 1 && data.recordId.size() <= 80
+        && data.restored is bool
+        && isOptString(data, 'deletedBy', 180)
+        && isOptString(data, 'reason', 500)
+        && isOptString(data, 'restoredBy', 180)
+        && isOptBool(data, 'propagatedToSheets')
+        && (!( 'snapshot' in data ) || data.snapshot is map)
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSystemConfig(data) {
+      return data.keys().hasAll(['configId', 'version', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'configId', 'settingKey', 'settingValue', 'description',
+          'primaryDatabase', 'spreadsheetId', 'driveRootFolderId',
+          'version', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.configId)
+        && isOptString(data, 'settingKey', 120)
+        && isOptString(data, 'settingValue', 1000)
+        && isOptString(data, 'description', 500)
+        && (!( 'primaryDatabase' in data ) || data.primaryDatabase in ['FIRESTORE', 'LEGACY_JSON'])
+        && isOptString(data, 'spreadsheetId', 160)
+        && isOptString(data, 'driveRootFolderId', 160)
+        && isOptString(data, 'updatedBy', 180)
+        && isValidVersion(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBackupMetadata(data) {
+      return data.keys().hasAll(['backupId', 'sourceType', 'totalRecords', 'version', 'createdAt'])
+        && data.keys().hasOnly([
+          'backupId', 'backupFileName', 'sourceType', 'totalRecords',
+          'createdBy', 'notes', 'version', 'createdAt'
+        ])
+        && isValidId(data.backupId)
+        && data.sourceType in ['FIRESTORE', 'LEGACY_JSON', 'MIGRATION']
+        && data.totalRecords is number && data.totalRecords >= 0
+        && isOptString(data, 'backupFileName', 200)
+        && isOptString(data, 'createdBy', 180)
+        && isOptString(data, 'notes', 500)
+        && isValidVersion(data)
+        && data.createdAt is timestamp;
+    }
+
+    // --- COLLECTION RULES ---
+
+    // 1. admins (keyed by Firebase Auth UID)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isVerifiedEmail() && (request.auth.uid == adminUid || isAdminReader());
+      allow list: if isAdminReader();
+      allow create: if isValidId(adminUid) && isSuperAdmin() && isValidAdminUser(incoming()) && isValidCreateTimestamps(incoming());
+      allow update: if isValidId(adminUid) && isSuperAdmin() && isValidAdminUser(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().uid == existing().uid
+        && incoming().adminId == existing().adminId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'status', 'driveAccessStatus', 'sheetAccessStatus',
+          'approvedBy', 'version', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(adminUid) && isSuperAdmin();
+    }
+
+    // 2. riders (PII isolated to owner or approved admin)
+    match /riders/{riderId} {
+      allow get: if isValidId(riderId) && isVerifiedEmail() && (isAdminReader() || existing().ownerUid == request.auth.uid);
+      allow list: if isVerifiedEmail() && (isAdminReader() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(riderId) && isAdminWriter() && isValidRider(incoming()) && isValidCreateTimestamps(incoming());
+      allow update: if isValidId(riderId) && isValidRider(incoming()) && isValidUpdateTimestamps(incoming()) && (
+        (isAdminWriter() && incoming().riderId == existing().riderId && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'mobile', 'email', 'ownerUid', 'project', 'bikeBrand', 'bikeOwner',
+          'workLocation', 'status', 'profilePhotoFileId', 'profileLocked', 'isDeleted',
+          'sourceSystem', 'version', 'updatedAt', 'updatedBy'
+        ])) ||
+        (isVerifiedEmail() && existing().ownerUid == request.auth.uid && existing().profileLocked != true &&
+          incoming().riderId == existing().riderId &&
+          incoming().status == existing().status &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['mobile', 'profilePhotoFileId', 'version', 'updatedAt', 'updatedBy']))
+      );
+      allow delete: if isValidId(riderId) && isSuperAdmin();
+    }
+
+    // 3. bikes
+    match /bikes/{bikeId} {
+      allow get: if isValidId(bikeId) && isVerifiedEmail() && isAdminReader();
+      allow list: if isAdminReader();
+      allow create: if isValidId(bikeId) && isAdminWriter() && isValidBike(incoming()) && isValidCreateTimestamps(incoming());
+      allow update: if isValidId(bikeId) && isAdminWriter() && isValidBike(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().bikeId == existing().bikeId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'bikeBrand', 'bikeModel', 'registrationNumber', 'chassisNumber', 'engineNumber',
+          'currentKm', 'bikeStatus', 'bikeOwner', 'workLocation', 'parkingLocation',
+          'mulkiyaFileId', 'mulkiyaExpiry', 'assignedRiderId', 'isDeleted',
+          'sourceSystem', 'version', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(bikeId) && isSuperAdmin();
+    }
+
+    // 4. mechanics
+    match /mechanics/{mechanicId} {
+      allow get: if isValidId(mechanicId) && isVerifiedEmail() && (isAdminReader() || existing().ownerUid == request.auth.uid);
+      allow list: if isVerifiedEmail() && (isAdminReader() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(mechanicId) && isAdminWriter() && isValidMechanic(incoming()) && isValidCreateTimestamps(incoming());
+      allow update: if isValidId(mechanicId) && isAdminWriter() && isValidMechanic(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().mechanicId == existing().mechanicId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'mobile', 'email', 'ownerUid', 'workshop', 'specialization',
+          'role', 'status', 'isActive', 'isDeleted', 'version', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(mechanicId) && isSuperAdmin();
+    }
+
+    // 5. assignments
+    match /assignments/{assignmentId} {
+      allow get: if isValidId(assignmentId) && isVerifiedEmail() && (isAdminReader() || existing().ownerUid == request.auth.uid);
+      allow list: if isVerifiedEmail() && (isAdminReader() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(assignmentId) && isAdminWriter() && isValidAssignment(incoming()) && isValidCreateTimestamps(incoming());
+      allow update: if isValidId(assignmentId) && isAdminWriter() && isValidAssignment(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().assignmentId == existing().assignmentId
+        && incoming().riderId == existing().riderId
+        && incoming().bikeId == existing().bikeId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'riderName', 'ownerUid', 'bikeBrand', 'registrationNumber', 'workLocation',
+          'assignedDate', 'assignmentStatus', 'version', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(assignmentId) && isSuperAdmin();
+    }
+
+    // 6. handovers
+    match /handovers/{handoverId} {
+      allow get: if isValidId(handoverId) && isAdminReader();
+      allow list: if isAdminReader();
+      allow create: if isValidId(handoverId) && isAdminWriter() && isValidHandover(incoming()) && isValidCreateTimestamps(incoming());
+      allow update: if isValidId(handoverId) && isAdminWriter() && isValidHandover(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().handoverId == existing().handoverId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'remarks', 'bikePhotoFileId', 'workLocation', 'project', 'version', 'updatedAt'
+        ]);
+      allow delete: if isValidId(handoverId) && isSuperAdmin();
+    }
+
+    // 7. receivings
+    match /receivings/{receivingId} {
+      allow get: if isValidId(receivingId) && isAdminReader();
+      allow list: if isAdminReader();
+      allow create: if isValidId(receivingId) && isAdminWriter() && isValidReceiving(incoming()) && isValidCreateTimestamps(incoming());
+      allow update: if isValidId(receivingId) && isAdminWriter() && isValidReceiving(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().receivingId == existing().receivingId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'bikeCondition', 'nextBikeStatus', 'parkingLocation', 'photoFileIds',
+          'penaltyProposed', 'penaltyAmount', 'remarks', 'version', 'updatedAt'
+        ]);
+      allow delete: if isValidId(receivingId) && isSuperAdmin();
+    }
+
+    // 8. documents (Google Drive file IDs only)
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId) && isVerifiedEmail() && (isAdminReader() || existing().ownerUid == request.auth.uid);
+      allow list: if isVerifiedEmail() && (isAdminReader() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(documentId) && isValidDocument(incoming()) && isValidCreateTimestamps(incoming()) && (
+        isAdminWriter() || (isVerifiedEmail() && incoming().ownerUid == request.auth.uid && incoming().reviewStatus == 'PENDING')
+      );
+      allow update: if isValidId(documentId) && isAdminWriter() && isValidDocument(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().documentId == existing().documentId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'riderId', 'ownerUid', 'bikeId', 'documentType', 'driveFileId', 'fileName',
+          'uploadDate', 'expiryDate', 'reviewStatus', 'adminRemarks', 'reviewedBy',
+          'isDeleted', 'version', 'updatedAt'
+        ]);
+      allow delete: if isValidId(documentId) && isSuperAdmin();
+    }
+
+    // 9. mulkiya
+    match /mulkiya/{mulkiyaId} {
+      allow get: if isValidId(mulkiyaId) && isAdminReader();
+      allow list: if isAdminReader();
+      allow create: if isValidId(mulkiyaId) && isAdminWriter() && isValidMulkiya(incoming()) && isValidCreateTimestamps(incoming());
+      allow update: if isValidId(mulkiyaId) && isAdminWriter() && isValidMulkiya(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().mulkiyaId == existing().mulkiyaId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'registrationNumber', 'driveFileId', 'expiryDate', 'mulkiyaStatus',
+          'isDeleted', 'version', 'updatedAt'
+        ]);
+      allow delete: if isValidId(mulkiyaId) && isSuperAdmin();
+    }
+
+    // 10. oil_changes
+    match /oil_changes/{oilChangeId} {
+      allow get: if isValidId(oilChangeId) && isVerifiedEmail() && (isAdminReader() || existing().ownerUid == request.auth.uid);
+      allow list: if isVerifiedEmail() && (isAdminReader() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(oilChangeId) && isValidOilChange(incoming()) && isValidCreateTimestamps(incoming()) && (
+        isAdminWriter() || (isVerifiedEmail() && incoming().ownerUid == request.auth.uid)
+      );
+      allow update: if isValidId(oilChangeId) && isAdminWriter() && isValidOilChange(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().oilChangeId == existing().oilChangeId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'mechanicId', 'submittedKm', 'actualServiceKm', 'workflowStatus',
+          'invoiceNumber', 'invoiceDriveFileId', 'remarks', 'version', 'updatedAt'
+        ]);
+      allow delete: if isValidId(oilChangeId) && isSuperAdmin();
+    }
+
+    // 11. registration_requests (users may create PENDING only, never approve themselves)
+    match /registration_requests/{requestId} {
+      allow get: if isValidId(requestId) && isVerifiedEmail() && (isAdminReader() || existing().requesterUid == request.auth.uid);
+      allow list: if isVerifiedEmail() && (isAdminReader() || resource.data.requesterUid == request.auth.uid);
+      allow create: if isValidId(requestId) && isVerifiedEmail() && isValidRegistrationRequest(incoming()) && isValidCreateTimestamps(incoming())
+        && incoming().requesterUid == request.auth.uid
+        && incoming().status == 'PENDING'
+        && (!( 'requestedRole' in incoming() ) || incoming().requestedRole != 'SUPER_ADMIN');
+      allow update: if isValidId(requestId) && isSuperAdmin() && isValidRegistrationRequest(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().requestId == existing().requestId
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'notes', 'reviewedBy', 'requestedRole', 'version', 'updatedAt'
+        ]);
+      allow delete: if isValidId(requestId) && isSuperAdmin();
+    }
+
+    // 12. activity_logs (append-only)
+    match /activity_logs/{logId} {
+      allow get: if isValidId(logId) && isAdminReader();
+      allow list: if isAdminReader();
+      allow create: if isValidId(logId) && isVerifiedEmail() && isValidActivityLog(incoming())
+        && incoming().createdAt == request.time
+        && (!('actorUid' in incoming()) || incoming().actorUid == request.auth.uid)
+        && isAdminWriter();
+      allow update, delete: if false;
+    }
+
+    // 13. deleted_records (soft-delete tombstones)
+    match /deleted_records/{deletionId} {
+      allow get: if isValidId(deletionId) && isAdminReader();
+      allow list: if isAdminReader();
+      allow create: if isValidId(deletionId) && isAdminWriter() && isValidDeletedRecord(incoming()) && isValidCreateTimestamps(incoming());
+      allow update: if isValidId(deletionId) && isAdminWriter() && isValidDeletedRecord(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().deletionId == existing().deletionId
+        && incoming().collectionName == existing().collectionName
+        && incoming().recordId == existing().recordId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'restored', 'restoredBy', 'propagatedToSheets', 'reason', 'version', 'updatedAt'
+        ]);
+      allow delete: if isValidId(deletionId) && isSuperAdmin();
+    }
+
+    // 14. system_config
+    match /system_config/{configId} {
+      allow get: if isValidId(configId) && isAdminReader();
+      allow list: if isAdminReader();
+      allow create: if isValidId(configId) && isSuperAdmin() && isValidSystemConfig(incoming()) && isValidCreateTimestamps(incoming());
+      allow update: if isValidId(configId) && isSuperAdmin() && isValidSystemConfig(incoming()) && isValidUpdateTimestamps(incoming())
+        && incoming().configId == existing().configId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'settingKey', 'settingValue', 'description', 'primaryDatabase',
+          'spreadsheetId', 'driveRootFolderId', 'version', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(configId) && isSuperAdmin();
+    }
+
+    // 15. backups metadata
+    match /backups/{backupId} {
+      allow get: if isValidId(backupId) && isAdminReader();
+      allow list: if isAdminReader();
+      allow create: if isValidId(backupId) && isAdminWriter() && isValidBackupMetadata(incoming()) && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 16. startup connection probe (strictly non-PII read)
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection' && isSignedIn();
+      allow write: if false;
+    }
+  }
+}

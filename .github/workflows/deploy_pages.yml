@@ -25,7 +25,17 @@ jobs:
           node-version: "22"
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --legacy-peer-deps
+          fi
+
+      - name: Typecheck and run unit tests
+        run: |
+          npm run lint
+          npx --yes tsx --test src/utils/appRouting.test.ts src/utils/appsScriptConfig.test.ts src/utils/sessionTokenStore.test.ts src/utils/profileLock.test.ts src/utils/chatHelpers.test.ts
 
       - name: Build static web apps for GitHub Pages
         run: |
@@ -37,17 +47,10 @@ jobs:
           fi
           echo "Using Vite base path: $BASE_PATH"
           npx vite build --base="$BASE_PATH"
-          if [ -f scripts/prepare_pages_dist.mjs ]; then
-            node scripts/prepare_pages_dist.mjs "$BASE_PATH"
-          else
-            cp dist/index.html dist/404.html
-            touch dist/.nojekyll
-          fi
+          node scripts/prepare_pages_dist.mjs "$BASE_PATH"
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3

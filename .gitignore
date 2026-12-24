@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+coverage/
+release/
+build_android_*/
+.playwright-cli/
+data/google_sync.json
+data/apps_script_bridge_backup.json
+data/sheet_sync_cache.json
+.DS_Store
+*.log
+.env*
+!.env.example

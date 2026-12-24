@@ -1,0 +1,779 @@
+{
+  "Riders": [],
+  "Bikes": [],
+  "Handover": [],
+  "Receiving": [],
+  "Live_Assigned_Bikes": [],
+  "Documents": [],
+  "Oil_Change": [],
+  "Requests": [],
+  "Notifications": [],
+  "Chat_Messages": [],
+  "Projects": [
+    {
+      "ProjectID": "PRJ-001",
+      "ProjectName": "Noon Food",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ProjectID": "PRJ-002",
+      "ProjectName": "Keeta",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ProjectID": "PRJ-003",
+      "ProjectName": "Careem",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ProjectID": "PRJ-004",
+      "ProjectName": "Lulu",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ProjectID": "PRJ-005",
+      "ProjectName": "Amazon",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ProjectID": "PRJ-006",
+      "ProjectName": "Carrefour",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ProjectID": "PRJ-007",
+      "ProjectName": "Talabat",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ProjectID": "PRJ-008",
+      "ProjectName": "Noon Minutes",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ProjectID": "PRJ-20261116030115-3145",
+      "ProjectName": "CAREFOUR",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    }
+  ],
+  "Bike_Brands": [
+    {
+      "BrandID": "BRD-001",
+      "BrandName": "Saniya",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "BrandID": "BRD-002",
+      "BrandName": "Honda 150",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "BrandID": "BRD-003",
+      "BrandName": "Honda 160",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "BrandID": "BRD-004",
+      "BrandName": "Pulsar",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "BrandID": "BRD-005",
+      "BrandName": "Hunak",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    }
+  ],
+  "Bike_Owners": [
+    {
+      "OwnerID": "OWN-001",
+      "OwnerName": "FLEDX Delivery Service",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "OwnerID": "OWN-002",
+      "OwnerName": "Easy Lease",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "OwnerID": "OWN-003",
+      "OwnerName": "Noon Food Contractor",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "OwnerID": "OWN-004",
+      "OwnerName": "Star Care",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "OwnerID": "OWN-005",
+      "OwnerName": "Other",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    }
+  ],
+  "Work_Locations": [
+    {
+      "LocationID": "LOC-001",
+      "LocationName": "Abu Dhabi",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "LocationID": "LOC-002",
+      "LocationName": "Al Ain",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "LocationID": "LOC-003",
+      "LocationName": "Madina Zayed",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "LocationID": "LOC-004",
+      "LocationName": "Dubai",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "LocationID": "LOC-005",
+      "LocationName": "Sharjah",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "LocationID": "LOC-006",
+      "LocationName": "Ajman",
+      "IsActive": "true",
+      "Updated_At": "2026-12-17 21:13:54",
+      "UpdatedAt": "2026-12-17 21:13:54",
+      "Updated_By": "Google Sheet",
+      "Source_System": "GOOGLE_SHEET",
+      "Version": 1,
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    }
+  ],
+  "Settings": [
+    {
+      "SettingKey": "COMPANY_NAME",
+      "SettingValue": "FLEDX Delivery Service",
+      "Description": "Official company name",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "SettingKey": "OIL_SERVICE_INTERVAL",
+      "SettingValue": "1500",
+      "Description": "Oil service interval in KM",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "SettingKey": "OIL_ELIGIBILITY_KM",
+      "SettingValue": "1400",
+      "Description": "Eligibility KM offset",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "SettingKey": "OIL_WARNING_KM",
+      "SettingValue": "1550",
+      "Description": "Warning KM offset",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "SettingKey": "OIL_PENALTY_KM",
+      "SettingValue": "1600",
+      "Description": "Penalty KM offset",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "SettingKey": "OIL_PENALTY_AMOUNT",
+      "SettingValue": "30",
+      "Description": "Penalty fee in AED",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "SettingKey": "CURRENCY",
+      "SettingValue": "AED",
+      "Description": "Currency code",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "SettingKey": "ADMIN_EMAIL",
+      "SettingValue": "admin@fledx.ae",
+      "Description": "Primary admin email",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "SettingKey": "TIMEZONE",
+      "SettingValue": "Asia/Dubai",
+      "Description": "Operational timezone",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "SettingKey": "ALLOW_DUPLICATE_OIL_REQUESTS",
+      "SettingValue": "FALSE",
+      "Description": "Allow duplicate active oil requests on same bike (TRUE/FALSE)",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "SettingKey": "POLLING_INTERVAL_SECONDS",
+      "SettingValue": "30",
+      "Description": "Active-tab polling interval in seconds (10-300)",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    }
+  ],
+  "Admin_Users": [
+    {
+      "AdminID": "ADM-001",
+      "AdminName": "FLEDX Super Admin",
+      "AdminEmail": "admin@fledx.ae",
+      "PasswordHash": "510b9170c635ac92$c230cb88c95e98986e1f518e6246791b6ebf32e892e3616371477e4a5a82a5d1",
+      "Role": "SUPER_ADMIN",
+      "IsActive": "TRUE",
+      "CreatedAt": "2026-11-16 01:54:02",
+      "PINHash": "d72bd44ece52acfc$4c3d64a5928488d2fc8859bde651294bc75a2fa5a0b3546ae36b57bebee86816",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "AdminID": "ADM-002",
+      "AdminName": "Fleet Operations Admin",
+      "AdminEmail": "ops@fledx.ae",
+      "PasswordHash": "be5dab57c18c0d43$81a1f803724e4c9438d41f9632aaf6efe1577ee3e4a444671c8ffdf59c2dbd4b",
+      "Role": "ADMIN",
+      "IsActive": "TRUE",
+      "CreatedAt": "2026-11-16 01:54:02",
+      "PINHash": "a5d8d22792dac3ce$ad202aee0c83d077501086a9ea644f11acbc4cf6f284cdda56fd87560df9452d",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "AdminID": "ADM-003",
+      "AdminName": "Audit Viewer",
+      "AdminEmail": "viewer@fledx.ae",
+      "PasswordHash": "4806f3136c9dd32f$eae0e63077f5c4fb78a4f5da3ca601d1637f2b17b84aa71416236f39767d30be",
+      "Role": "VIEWER",
+      "IsActive": "TRUE",
+      "CreatedAt": "2026-11-16 01:54:02",
+      "PINHash": "05656d9fcb314479$11b49138889401cb538b7278ee8b49eafb05f19b6c2079e9f5f016f4d6ca9658",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    }
+  ],
+  "Activity_Logs": [],
+  "Files": {},
+  "Sessions": {
+    "c8008e7df7c54d4131c54cf14ac5b0888fa59834d3059013789c2eb8b04877b6": {
+      "token": "c8008e7df7c54d4131c54cf14ac5b0888fa59834d3059013789c2eb8b04877b6",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1794868484725
+    },
+    "13e0fce021783a39f3aa534e391ced3051165daece80817874688832386db38b": {
+      "token": "13e0fce021783a39f3aa534e391ced3051165daece80817874688832386db38b",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1795031724127
+    },
+    "9281ffae97f40f85d7b6f22a84a41bcb4914656127bbc6c0fb978ab63d5d270d": {
+      "token": "9281ffae97f40f85d7b6f22a84a41bcb4914656127bbc6c0fb978ab63d5d270d",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1795031759520
+    },
+    "974906b737fc3fd02d5ac9487ba6a50981d9e8490a253f4108ce7b49df6b0709": {
+      "token": "974906b737fc3fd02d5ac9487ba6a50981d9e8490a253f4108ce7b49df6b0709",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1795094489726
+    },
+    "30c4ea75740e5f561124be7195918b71c60a47ca9ed54bf8bb22edd3e45cd8a2": {
+      "token": "30c4ea75740e5f561124be7195918b71c60a47ca9ed54bf8bb22edd3e45cd8a2",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1795707897128
+    },
+    "7073c790b3236335b01de828dfee106c550b6a9342d19f34fb8cd103d3af5458": {
+      "token": "7073c790b3236335b01de828dfee106c550b6a9342d19f34fb8cd103d3af5458",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1795707917649
+    },
+    "42270358b4bb57fb7d6e541bb38a565fc1a8005f6a93f869efd9b5c9b1cd4fb5": {
+      "token": "42270358b4bb57fb7d6e541bb38a565fc1a8005f6a93f869efd9b5c9b1cd4fb5",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1795949560399
+    },
+    "af09bac97349b8bae8450aefc46a9fb289a254a6fc03acd4ff150b084d627f08": {
+      "token": "af09bac97349b8bae8450aefc46a9fb289a254a6fc03acd4ff150b084d627f08",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1795949584061
+    },
+    "847b17630face4c86afab8aadea9f08edd050d2b73ed8894e3cbbd13b06c8b32": {
+      "token": "847b17630face4c86afab8aadea9f08edd050d2b73ed8894e3cbbd13b06c8b32",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1795951694347
+    },
+    "4e2852fd57eefe5a078f6f3f748ce5fa9677c6a6d165e97fd367f37694564949": {
+      "token": "4e2852fd57eefe5a078f6f3f748ce5fa9677c6a6d165e97fd367f37694564949",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1796118069876
+    },
+    "8817a3e41998d2b21bb32b4d41cc7332f0ccd25be7190b7f95cc56651116c8ff": {
+      "token": "8817a3e41998d2b21bb32b4d41cc7332f0ccd25be7190b7f95cc56651116c8ff",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1796118086926
+    },
+    "1113cd0027ff4f262b9aafb2056f71df090a5ed06bfb3c0e13154258abe294c9": {
+      "token": "1113cd0027ff4f262b9aafb2056f71df090a5ed06bfb3c0e13154258abe294c9",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1796118285000
+    },
+    "85364fa6879545a59de4d480705bfacaeadc630a21b744988b4894d00b0a0351": {
+      "token": "85364fa6879545a59de4d480705bfacaeadc630a21b744988b4894d00b0a0351",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1796554685140
+    },
+    "ff2d19fcb7a4eba02935c8375c332c030feb85a8e8578cc104d60d4edec07fe4": {
+      "token": "ff2d19fcb7a4eba02935c8375c332c030feb85a8e8578cc104d60d4edec07fe4",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799629739520
+    },
+    "76d8eee346905895c751960e89383b50bd494fd99809f1e9a4fc71744fafde62": {
+      "token": "76d8eee346905895c751960e89383b50bd494fd99809f1e9a4fc71744fafde62",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799851957640
+    },
+    "41918c6505fdb74a945bdc7352ec53606120a36279e553c1d1fc120e5e06c861": {
+      "token": "41918c6505fdb74a945bdc7352ec53606120a36279e553c1d1fc120e5e06c861",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799852287022
+    },
+    "16b0c8ebb6595b0007aa462b08c7f9108d2ace09ec5ec7168d978928cee9ffa4": {
+      "token": "16b0c8ebb6595b0007aa462b08c7f9108d2ace09ec5ec7168d978928cee9ffa4",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799852311651
+    },
+    "61a9c66c82b3a27fca41c369e329d46eff25b12aedf1f525412f1a3560657d1f": {
+      "token": "61a9c66c82b3a27fca41c369e329d46eff25b12aedf1f525412f1a3560657d1f",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799852349118
+    },
+    "5debf7d3837897233f919a52c638f0e935f26fdb071408f64e97dc83a0563e4f": {
+      "token": "5debf7d3837897233f919a52c638f0e935f26fdb071408f64e97dc83a0563e4f",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799852374003
+    },
+    "b723ef6d1aad6729c6bea1ab7b0542f6006c9a4bda2e9307317cff8018785164": {
+      "token": "b723ef6d1aad6729c6bea1ab7b0542f6006c9a4bda2e9307317cff8018785164",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799852400032
+    },
+    "a2221c6cdbcc48ed4eeed5c804e061c0a241ea393201167d859ed79e79b42f98": {
+      "token": "a2221c6cdbcc48ed4eeed5c804e061c0a241ea393201167d859ed79e79b42f98",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799857102255
+    },
+    "cb3d56061ddb048bbf2c98434c9f705bc8dc427bc83fa3c84bffb1389aa932ab": {
+      "token": "cb3d56061ddb048bbf2c98434c9f705bc8dc427bc83fa3c84bffb1389aa932ab",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799857626374
+    },
+    "a85a7a67dd6bdc7e75aa870b71b1c5ea38224732af1c3aa5885dbd1ed54c2f1b": {
+      "token": "a85a7a67dd6bdc7e75aa870b71b1c5ea38224732af1c3aa5885dbd1ed54c2f1b",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799857677421
+    },
+    "187d07419ea0cae6132c557df77227d5b771f6a189ed0e04695249a925e29036": {
+      "token": "187d07419ea0cae6132c557df77227d5b771f6a189ed0e04695249a925e29036",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799857721736
+    },
+    "f6be5f3323deb03e70cbbafa05d7db1a44662bb7a57c8f82ff8fbe6eae7174de": {
+      "token": "f6be5f3323deb03e70cbbafa05d7db1a44662bb7a57c8f82ff8fbe6eae7174de",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799857747523
+    },
+    "8de7a6101ddb8375dd37023a00fa69f64f5247e6f5b62dcd7dcba894707b5ad7": {
+      "token": "8de7a6101ddb8375dd37023a00fa69f64f5247e6f5b62dcd7dcba894707b5ad7",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799857771818
+    },
+    "9d3599e22045b33f4a68b1d3d1d5bcfe13d47aa23adbd39a125f5d138b91382b": {
+      "token": "9d3599e22045b33f4a68b1d3d1d5bcfe13d47aa23adbd39a125f5d138b91382b",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1799857790651
+    },
+    "753f6bdb8720256a8b9a1d3b312c625aa063885c257780d0b23ed8681e991812": {
+      "token": "753f6bdb8720256a8b9a1d3b312c625aa063885c257780d0b23ed8681e991812",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1800055910140
+    },
+    "fad_ASESS-20261219170445-6156.ADM-001.7bae339f15c2cbca798679dff871ba7b4bbe04f253f991ff.0d9316e3377cd5b93f3ecd5be68fc4c2": {
+      "token": "fad_ASESS-20261219170445-6156.ADM-001.7bae339f15c2cbca798679dff871ba7b4bbe04f253f991ff.0d9316e3377cd5b93f3ecd5be68fc4c2",
+      "type": "ADMIN",
+      "subjectId": "ADM-001",
+      "expiresAt": 1800277485972
+    }
+  },
+  "Oil_Baseline_KM": [],
+  "Bike_Inspections": [],
+  "Maintenance_History": [],
+  "Penalty_Records": [],
+  "Emergency_Alerts": [],
+  "Mechanics": [],
+  "Team_Contacts": [
+    {
+      "ContactID": "CNT-1001",
+      "NameEnglish": "Ahmed Al-Suwaidi",
+      "NameArabic": "أحمد السويدي",
+      "DepartmentEnglish": "Operations Team",
+      "DepartmentArabic": "فريق العمليات",
+      "WhatsAppNumber": "971501112233",
+      "PhoneNumber": "971501112233",
+      "Status": "ACTIVE",
+      "DisplayOrder": 1,
+      "CreatedAt": "2026-11-17 23:25:04",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ContactID": "CNT-1002",
+      "NameEnglish": "Fatima Al-Mazrouei",
+      "NameArabic": "فاطمة المزروعي",
+      "DepartmentEnglish": "Rider Support",
+      "DepartmentArabic": "دعم السائقين",
+      "WhatsAppNumber": "971502223344",
+      "PhoneNumber": "971502223344",
+      "Status": "ACTIVE",
+      "DisplayOrder": 2,
+      "CreatedAt": "2026-11-17 23:25:04",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ContactID": "CNT-1003",
+      "NameEnglish": "Muhammad Tariq",
+      "NameArabic": "محمد طارق",
+      "DepartmentEnglish": "Maintenance Team",
+      "DepartmentArabic": "فريق الصيانة",
+      "WhatsAppNumber": "971503334455",
+      "PhoneNumber": "971503334455",
+      "Status": "ACTIVE",
+      "DisplayOrder": 3,
+      "CreatedAt": "2026-11-17 23:25:04",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ContactID": "CNT-1004",
+      "NameEnglish": "Ayesha Rahman",
+      "NameArabic": "عائشة رحمن",
+      "DepartmentEnglish": "Salary Department",
+      "DepartmentArabic": "قسم الرواتب",
+      "WhatsAppNumber": "971504445566",
+      "PhoneNumber": "971504445566",
+      "Status": "ACTIVE",
+      "DisplayOrder": 4,
+      "CreatedAt": "2026-11-17 23:25:04",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ContactID": "CNT-1005",
+      "NameEnglish": "Emergency Desk 24/7",
+      "NameArabic": "طوارئ 24/7",
+      "DepartmentEnglish": "Emergency Support",
+      "DepartmentArabic": "دعم الطوارئ",
+      "WhatsAppNumber": "971509998877",
+      "PhoneNumber": "971509998877",
+      "Status": "ACTIVE",
+      "DisplayOrder": 5,
+      "CreatedAt": "2026-11-17 23:25:04",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    },
+    {
+      "ContactID": "CNT-1006",
+      "NameEnglish": "FLEDX Admin Office",
+      "NameArabic": "مكتب إدارة فليدكس",
+      "DepartmentEnglish": "Admin Office",
+      "DepartmentArabic": "مكتب الإدارة",
+      "WhatsAppNumber": "971500000000",
+      "PhoneNumber": "971500000000",
+      "Status": "ACTIVE",
+      "DisplayOrder": 6,
+      "CreatedAt": "2026-11-17 23:25:04",
+      "Sync_Status": "SYNCED",
+      "Last_Synced_At": "2026-12-19 17:14:56"
+    }
+  ],
+  "Mechanic_Attendance": [],
+  "Mechanic_Jobs": [],
+  "Mechanic_Overtime": [],
+  "App_Downloads": [],
+  "Mechanic_Assignments": [],
+  "Oil_Change_Parts": [],
+  "Parts_Price_History": [],
+  "Oil_Change_Part_Usage": [],
+  "Rider_Part_Requests": [],
+  "Repair_Requests": [],
+  "Other_Part_Requests": [],
+  "Oil_Change_Invoices": [],
+  "File_Registry": [],
+  "Bulk_Import_History": [],
+  "Bulk_Export_History": [],
+  "Report_History": [],
+  "Fine_Records": [],
+  "Fine_Invoices": [],
+  "Fine_Import_History": [],
+  "Fine_Unmatched": [],
+  "Fine_Payments": [],
+  "Fine_BlackPoints": [],
+  "Fine_Transfer_History": [],
+  "Fine_Audit_Log": [],
+  "Rider_Account_Audit": [],
+  "Password_Reset_Requests": [],
+  "Rider_Sessions": [],
+  "Admin_Sessions": [
+    {
+      "Session_ID": "ASESS-20261219170445-6156",
+      "Admin_ID": "ADM-001",
+      "Admin_Name": "FLEDX Super Admin",
+      "Admin_Email": "admin@fledx.ae",
+      "Role": "SUPER_ADMIN",
+      "Token_Hash": "97bdd6a84095e770df896940eaf07bffc40213fb8a983500e364ebf2f55862fe",
+      "Device_Info": "Admin Web Browser",
+      "Status": "ACTIVE",
+      "Created_At": "2026-12-19 17:04:45",
+      "Last_Active_At": "2026-12-19 17:04:45",
+      "Refreshed_At": "2026-12-19 17:04:45",
+      "Expires_At": "2027-01-18T13:04:45.972Z",
+      "Expires_At_Ms": 1800277485972,
+      "Revoked_At": "",
+      "Revoked_By": "",
+      "Revoke_Reason": ""
+    }
+  ],
+  "Admin_Login_History": [
+    {
+      "History_ID": "ALH-20261219170445-1164",
+      "Admin_ID": "ADM-001",
+      "Admin_Name": "FLEDX Super Admin",
+      "Admin_Email": "admin@fledx.ae",
+      "Event_Type": "LOGIN_SUCCESS",
+      "Auth_Method": "EMAIL_PASSWORD",
+      "Device_Info": "Admin Web Browser",
+      "Details": "Session ASESS-20261219170445-6156 issued",
+      "Timestamp": "2026-12-19 17:04:45"
+    }
+  ],
+  "Sync_Queue": [],
+  "Sync_Audit": [],
+  "Sync_Conflicts": [],
+  "Sync_Deletions": [],
+  "Sync_State_Index": {},
+  "Processed_Event_Keys": [],
+  "Fine_Disputes": [],
+  "Bike_History": [],
+  "Bike_Damage": [],
+  "Repair_History": [],
+  "Parking_Transfers": [],
+  "Device_Tokens": []
+}
