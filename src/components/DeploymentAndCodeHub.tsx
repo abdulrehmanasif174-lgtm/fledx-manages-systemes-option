@@ -8,7 +8,7 @@ import {
   setApiEndpoint,
 } from '../services/fledxClient.ts';
 import { getGoogleAccessToken, isGoogleTokenValid } from '../services/googleAuth.ts';
-import { isStaticOrExternalGasBackend, SHARED_CLOUD_RUN_ORIGIN } from '../utils/appRouting.ts';
+import { isStaticOrExternalGasBackend, PUBLIC_APPS_SCRIPT_ENDPOINT } from '../utils/appRouting.ts';
 
 interface SourceFile {
   path: string;
@@ -193,7 +193,7 @@ export default function DeploymentAndCodeHub() {
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
             <div className="text-xs font-bold text-[#102139]">
-              Always-On Production App URLs (Work Without AI Studio Open — Publish Once)
+              Always-On 24/7 Production App URLs (GitHub Pages + Google Sheet)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               {[
@@ -202,7 +202,7 @@ export default function DeploymentAndCodeHub() {
                 { label: 'Mechanic App', path: '/mechanic/' },
                 { label: 'Fleet Forms', path: '/forms/' },
               ].map((item) => {
-                const fullUrl = `${SHARED_CLOUD_RUN_ORIGIN}${item.path}`;
+                const fullUrl = `https://fledx.github.io${item.path}`;
                 return (
                   <div
                     key={item.path}
@@ -262,14 +262,19 @@ export default function DeploymentAndCodeHub() {
               <button
                 type="button"
                 onClick={() => {
-                  const defaultEp = getBackendApiUrl('/api/fledx');
-                  setEndpointInput(defaultEp);
-                  setApiEndpoint(defaultEp);
-                  setEndpointStatus({ ok: true, text: `Browser endpoint set to ${defaultEp} (server 24/7 bridge remains saved).` });
+                  const targetEp = isDirectGas ? PUBLIC_APPS_SCRIPT_ENDPOINT : getBackendApiUrl('/api/fledx');
+                  setEndpointInput(targetEp);
+                  setApiEndpoint(isDirectGas ? '' : targetEp);
+                  setEndpointStatus({
+                    ok: true,
+                    text: isDirectGas
+                      ? 'Reset to the permanent 24/7 Google Apps Script endpoint.'
+                      : `Browser endpoint set to ${targetEp} (server 24/7 bridge remains saved).`,
+                  });
                 }}
                 className="px-4 h-10 rounded-xl border border-slate-200 text-xs font-semibold text-[#102139]"
               >
-                Use Local Server Endpoint
+                {isDirectGas ? 'Reset to 24/7 Apps Script URL' : 'Use Local Server Endpoint'}
               </button>
             </div>
             {endpointStatus && (

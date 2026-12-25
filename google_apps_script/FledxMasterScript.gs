@@ -1119,6 +1119,17 @@ function savePrivateDriveFile_(rootPropKey, subfolderName, fileName, mimeType, b
     throw new Error('File exceeds maximum allowed size of 5 MB.');
   }
   var parentId = getProp_(rootPropKey);
+  if (!parentId) {
+    var props = PropertiesService.getScriptProperties();
+    var rootFolder = ensureFolder_(props, PROP_KEYS.ROOT_FOLDER_ID, 'FLEDX', null);
+    var folderNameMap = {};
+    folderNameMap[PROP_KEYS.RIDER_PROFILE_FOLDER_ID] = 'Rider_Profile_Photos';
+    folderNameMap[PROP_KEYS.DOCS_FOLDER_ID] = 'Other_Documents';
+    folderNameMap[PROP_KEYS.MULKIYA_FOLDER_ID] = 'Bike_Mulkiya';
+    var subName = folderNameMap[rootPropKey];
+    var ensured = subName ? ensureFolder_(props, rootPropKey, subName, rootFolder) : rootFolder;
+    parentId = ensured.getId();
+  }
   var parentFolder = DriveApp.getFolderById(parentId);
   var targetFolder = parentFolder;
   if (subfolderName) {
@@ -2985,13 +2996,17 @@ function handleRegisterRider_(payload) {
       var cleanB64 = String(payload.PhotoBase64);
       if (cleanB64.indexOf(',') !== -1) cleanB64 = cleanB64.split(',')[1];
       var folderKey = getProp_(PROP_KEYS.RIDER_PROFILE_FOLDER_ID) ? PROP_KEYS.RIDER_PROFILE_FOLDER_ID : PROP_KEYS.DOCS_FOLDER_ID;
-      profilePhotoFileId = savePrivateDriveFile_(
-        folderKey,
-        riderId,
-        riderId + '_PROFILE_' + (payload.PhotoFileName || 'photo.jpg'),
-        mime,
-        cleanB64
-      );
+      try {
+        profilePhotoFileId = savePrivateDriveFile_(
+          folderKey,
+          riderId,
+          riderId + '_PROFILE_' + (payload.PhotoFileName || 'photo.jpg'),
+          mime,
+          cleanB64
+        );
+      } catch (photoErr) {
+        Logger.log('Optional profile photo upload skipped during registration for ' + riderId + ': ' + photoErr);
+      }
     }
 
     var now = nowDubai_();

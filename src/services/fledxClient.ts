@@ -1,5 +1,5 @@
 import { readScopedToken, writeScopedToken, type FledxAuthScope } from '../utils/sessionTokenStore.ts';
-import { resolveDefaultApiEndpoint, resolveServerApiUrl } from '../utils/appRouting.ts';
+import { isGasManagedHost, resolveDefaultApiEndpoint, resolveServerApiUrl } from '../utils/appRouting.ts';
 import {
   classifyStartupFailure,
   isSafeReadAction,
@@ -100,8 +100,14 @@ export function getApiEndpoint(): string {
 
 export function setApiEndpoint(url: string) {
   const clean = url.trim();
+  const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
   const defaultRemote = getBackendApiUrl('/api/fledx');
-  endpointMemory = !clean || clean === '/api/fledx' || clean === defaultRemote ? '' : clean;
+  const isGasUrl = /^https:\/\/script\.google\.com\//i.test(clean);
+  if (isGasManagedHost(hostname) && !isGasUrl) {
+    endpointMemory = '';
+  } else {
+    endpointMemory = !clean || clean === '/api/fledx' || clean === defaultRemote ? '' : clean;
+  }
   try {
     if (!endpointMemory) {
       localStorage.removeItem(ENDPOINT_STORAGE_KEY);

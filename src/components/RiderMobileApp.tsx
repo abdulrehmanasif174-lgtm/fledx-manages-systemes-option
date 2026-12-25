@@ -218,6 +218,7 @@ export default function RiderMobileApp() {
   });
   const [regPhoto, setRegPhoto] = useState<{ base64: string; mimeType: string; fileName: string; previewUrl: string } | null>(null);
   const [regMsg, setRegMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const regFormRef = useRef<HTMLFormElement | null>(null);
 
   // Profile edit state
   const [profileForm, setProfileForm] = useState({
@@ -819,15 +820,40 @@ export default function RiderMobileApp() {
     e.preventDefault();
     setRegMsg(null);
     setAuthLoading(true);
-    const payload: Record<string, unknown> = { ...regForm };
+    const basePayload: Record<string, unknown> = {
+      ...regForm,
+      FullName: regForm.FullName.trim(),
+      RiderID: regForm.RiderID.trim().toUpperCase(),
+      Mobile: regForm.Mobile.trim(),
+      Email: regForm.Email.trim(),
+      BikeNumber: regForm.BikeNumber.trim(),
+      PIN: regForm.PIN.trim(),
+      ConfirmPIN: regForm.ConfirmPIN.trim(),
+    };
+    const payload: Record<string, unknown> = { ...basePayload };
     if (regPhoto) {
       payload.PhotoBase64 = regPhoto.base64;
       payload.PhotoMimeType = regPhoto.mimeType;
       payload.PhotoFileName = regPhoto.fileName;
     }
-    const res = await callFledxApi('registerRider', payload);
+    let res = await callFledxApi('registerRider', payload);
+    let skippedPhoto = false;
+    if (
+      !res.success &&
+      regPhoto &&
+      /invalid argument:\s*id|drive|folder|photo|upload/i.test(String(res.message || ''))
+    ) {
+      res = await callFledxApi('registerRider', basePayload);
+      skippedPhoto = res.success;
+    }
     setAuthLoading(false);
-    setRegMsg({ ok: res.success, text: res.message });
+    const finalMsg = skippedPhoto
+      ? 'Registration submitted to Google Sheets & Admin Panel! (Profile photo upload is temporarily disabled — Admin can approve you now.)'
+      : res.message;
+    setRegMsg({ ok: res.success, text: finalMsg });
+    requestAnimationFrame(() => {
+      regFormRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    });
     if (res.success) {
       setRegForm({
         FullName: '',
@@ -1398,9 +1424,11 @@ export default function RiderMobileApp() {
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="min-h-[100dvh] bg-[#F5F7FA] p-0 lg:py-4 lg:px-4 flex items-center justify-center">
       <OfflineIndicator />
-      <div className="fixed bottom-2 right-2 z-40 pointer-events-auto lg:bottom-4 lg:right-4">
-        <FirestoreStatusPill compact />
-      </div>
+      {authScreen === 'main' && (
+        <div className="fixed bottom-2 right-2 z-40 pointer-events-auto lg:bottom-4 lg:right-4">
+          <FirestoreStatusPill compact />
+        </div>
+      )}
       <div className="w-full lg:max-w-[440px] mx-auto flex justify-center">
         <div className="w-full lg:max-w-[440px] h-[100dvh] lg:h-[min(840px,92dvh)] bg-[#F5F7FA] lg:border lg:border-slate-300 lg:rounded-[28px] overflow-hidden flex flex-col lg:shadow-sm relative">
             {/* Toast Feedback */}
@@ -1535,7 +1563,7 @@ export default function RiderMobileApp() {
                   </button>
                   <h2 className="font-display font-semibold text-base">Rider Registration</h2>
                 </div>
-                <form onSubmit={handleRegister} className="flex-1 overflow-y-auto p-5 space-y-3.5">
+                <form ref={regFormRef} onSubmit={handleRegister} className="flex-1 overflow-y-auto p-5 space-y-3.5">
                   {regMsg && (
                     <div
                       className={`p-3 rounded-xl text-xs font-medium border ${

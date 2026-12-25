@@ -269,7 +269,7 @@ export const FirebaseMigrationPanel: React.FC<FirebaseMigrationPanelProps> = ({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <FirestoreStatusPill />
+          <FirestoreStatusPill firestoreOnly />
           <button
             type="button"
             onClick={() => void fsStatus.reconnect()}

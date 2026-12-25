@@ -20,14 +20,14 @@ import {
 } from './firebaseClient.ts';
 import { getAdminToken, getBackendApiUrl } from './fledxClient.ts';
 import { getGoogleAccessToken } from './googleAuth.ts';
-import { isStaticNoServerHost } from '../utils/appRouting.ts';
+import { isStaticOrExternalGasBackend } from '../utils/appRouting.ts';
 
 function staticHostNotice(): string {
-  return 'This migration/backup tool requires the local or Cloud Run server. On GitHub Pages, your apps already save live data directly to your 24/7 Google Sheet.';
+  return 'This migration/backup tool requires a Node Express server. Your apps already save live data directly to your 24/7 Google Sheet.';
 }
 
 function isOnStaticHost(): boolean {
-  return typeof window !== 'undefined' && isStaticNoServerHost(window.location.hostname);
+  return typeof window !== 'undefined' && isStaticOrExternalGasBackend(window.location.hostname);
 }
 
 export const FLEDX_FIRESTORE_COLLECTIONS = [

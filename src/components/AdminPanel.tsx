@@ -100,7 +100,7 @@ import { downloadCsvRows, downloadExcelWorkbook } from '../utils/excelExport.ts'
 import { findConversationByRiderId, normalizeRiderId } from '../utils/chatHelpers.ts';
 import { formatCanonicalBikeBrand, getPartBikeBrand, normalizeBikeBrandKey } from '../utils/bikeBrandParts.ts';
 import { isRiderProfileLocked } from '../utils/profileLock.ts';
-import { isStaticNoServerHost, withBasePath } from '../utils/appRouting.ts';
+import { isStaticOrExternalGasBackend, withBasePath } from '../utils/appRouting.ts';
 
 type AdminTab =
   | 'dashboard'
@@ -1160,7 +1160,7 @@ export default function AdminPanel() {
       }
     }
     if (
-      (typeof window !== 'undefined' && isStaticNoServerHost(window.location.hostname)) ||
+      (typeof window !== 'undefined' && isStaticOrExternalGasBackend(window.location.hostname)) ||
       isUsingAppsScriptBackend()
     ) {
       setGoogleSyncStatus({
@@ -1233,7 +1233,7 @@ export default function AdminPanel() {
     setGoogleSyncStatus((prev) => ({ ...prev, syncState: 'SYNCING' }));
     try {
       if (
-        (typeof window !== 'undefined' && isStaticNoServerHost(window.location.hostname)) ||
+        (typeof window !== 'undefined' && isStaticOrExternalGasBackend(window.location.hostname)) ||
         isUsingAppsScriptBackend()
       ) {
         await loadAllAdminData();
@@ -1326,7 +1326,7 @@ export default function AdminPanel() {
   useEffect(() => {
     if (!admin) return;
     const isStaticOrGas =
-      (typeof window !== 'undefined' && isStaticNoServerHost(window.location.hostname)) ||
+      (typeof window !== 'undefined' && isStaticOrExternalGasBackend(window.location.hostname)) ||
       isUsingAppsScriptBackend();
     if (!isStaticOrGas && isGoogleTokenValid()) {
       const tok = getGoogleAccessToken();
@@ -2432,6 +2432,23 @@ export default function AdminPanel() {
                 )}
               </div>
             </div>
+            {riders.filter((x) => String(x.Status || '').toUpperCase() === 'PENDING').length > 0 && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-amber-900 font-semibold">
+                  <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>
+                    {riders.filter((x) => String(x.Status || '').toUpperCase() === 'PENDING').length} new rider registration(s) waiting for Admin approval.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRiderStatusFilter(riderStatusFilter === 'PENDING' ? 'ALL' : 'PENDING')}
+                  className="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700"
+                >
+                  {riderStatusFilter === 'PENDING' ? 'Show All Riders' : 'View Pending Approvals'}
+                </button>
+              </div>
+            )}
             {(selectedIdsByModule.Riders || []).length > 0 && !isReadOnly && (
               <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-amber-900">

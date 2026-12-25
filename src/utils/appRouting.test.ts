@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   PUBLIC_APPS_SCRIPT_ENDPOINT,
   SHARED_CLOUD_RUN_ORIGIN,
+  isCloudPreviewHost,
   isStaticNoServerHost,
   isStaticOrExternalGasBackend,
   normalizeBasePath,
@@ -36,12 +37,26 @@ test('withBasePath joins base URL and app subpaths without double slashes', () =
   assert.equal(withBasePath('admin/sw.js', '/fledx-repo'), '/fledx-repo/admin/sw.js');
 });
 
-test('static GitHub Pages hosts resolve API URLs to live Cloud Run backend while keeping local/Vercel relative', () => {
+test('static GitHub Pages and AI Studio hosts resolve API URLs to live Apps Script while keeping local/Vercel relative', () => {
   assert.equal(isStaticNoServerHost('abdulrehman.github.io'), true);
   assert.equal(isStaticNoServerHost('localhost'), false);
   assert.equal(isStaticNoServerHost('my-app.vercel.app'), false);
 
+  assert.equal(
+    isCloudPreviewHost('ais-dev-gfbejxfum4f7x6coxtsskp-1008582889432.europe-west2.run.app'),
+    true
+  );
+  assert.equal(
+    isCloudPreviewHost('ais-pre-gfbejxfum4f7x6coxtsskp-1008582889432.europe-west2.run.app'),
+    true
+  );
+  assert.equal(isCloudPreviewHost('localhost'), false);
+
   assert.equal(isStaticOrExternalGasBackend('abdulrehman.github.io', ''), true);
+  assert.equal(
+    isStaticOrExternalGasBackend('ais-dev-gfbejxfum4f7x6coxtsskp-1008582889432.europe-west2.run.app', ''),
+    true
+  );
   assert.equal(
     isStaticOrExternalGasBackend('localhost', 'https://script.google.com/macros/s/123/exec'),
     true
@@ -52,6 +67,14 @@ test('static GitHub Pages hosts resolve API URLs to live Cloud Run backend while
   assert.equal(resolveDefaultApiEndpoint('my-app.vercel.app', ''), '/api/fledx');
   assert.equal(
     resolveDefaultApiEndpoint('abdulrehman.github.io', ''),
+    PUBLIC_APPS_SCRIPT_ENDPOINT
+  );
+  assert.equal(
+    resolveDefaultApiEndpoint('abdulrehman.github.io', '/api/fledx'),
+    PUBLIC_APPS_SCRIPT_ENDPOINT
+  );
+  assert.equal(
+    resolveDefaultApiEndpoint('ais-dev-gfbejxfum4f7x6coxtsskp-1008582889432.europe-west2.run.app', '/api/fledx'),
     PUBLIC_APPS_SCRIPT_ENDPOINT
   );
   assert.equal(

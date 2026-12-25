@@ -62,6 +62,16 @@ export function isStaticNoServerHost(hostname?: string): boolean {
   return host.endsWith('.github.io');
 }
 
+export function isCloudPreviewHost(hostname?: string): boolean {
+  const host = String(hostname || '').trim().toLowerCase();
+  if (!host) return false;
+  return /^ais-(dev|pre)-[^.]+\.[^.]+\.run\.app$/.test(host);
+}
+
+export function isGasManagedHost(hostname?: string): boolean {
+  return isStaticNoServerHost(hostname) || isCloudPreviewHost(hostname);
+}
+
 export function resolveServerApiUrl(
   apiPath: string,
   hostname?: string,
@@ -81,10 +91,12 @@ export function resolveDefaultApiEndpoint(
   publicAppsScriptEndpoint = PUBLIC_APPS_SCRIPT_ENDPOINT
 ): string {
   const cleanStored = String(storedEndpoint || '').trim();
-  if (cleanStored) return cleanStored;
-  if (isStaticNoServerHost(hostname) && publicAppsScriptEndpoint) {
-    return publicAppsScriptEndpoint;
+  const isGasStored = /^https:\/\/script\.google\.com\//i.test(cleanStored);
+
+  if (isGasManagedHost(hostname) && publicAppsScriptEndpoint) {
+    return isGasStored ? cleanStored : publicAppsScriptEndpoint;
   }
+  if (cleanStored) return cleanStored;
   return resolveServerApiUrl('/api/fledx', hostname, remoteOrigin);
 }
 
@@ -92,7 +104,7 @@ export function isStaticOrExternalGasBackend(
   hostname?: string,
   storedEndpoint?: string
 ): boolean {
-  if (isStaticNoServerHost(hostname)) return true;
+  if (isGasManagedHost(hostname)) return true;
   let cleanStored = String(storedEndpoint || '').trim();
   if (!cleanStored && typeof localStorage !== 'undefined') {
     try {

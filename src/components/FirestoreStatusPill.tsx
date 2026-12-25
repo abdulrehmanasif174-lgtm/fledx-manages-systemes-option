@@ -1,40 +1,51 @@
 import React from 'react';
 import { Cloud, CloudOff, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useFirestoreConnection } from '../hooks/useFirestoreSync.ts';
+import { isStaticOrExternalGasBackend } from '../utils/appRouting.ts';
 
 interface FirestoreStatusPillProps {
   compact?: boolean;
   className?: string;
+  firestoreOnly?: boolean;
 }
 
 export const FirestoreStatusPill: React.FC<FirestoreStatusPillProps> = ({
   compact = false,
   className = '',
+  firestoreOnly = false,
 }) => {
   const fs = useFirestoreConnection();
+  const isGasDirect =
+    !firestoreOnly &&
+    typeof window !== 'undefined' &&
+    isStaticOrExternalGasBackend(window.location.hostname);
 
-  const isLive = fs.state === 'LIVE' && fs.serverConfirmed;
-  const isOffline = fs.state === 'OFFLINE_CACHE';
-  const isAuthReq = fs.state === 'AUTH_REQUIRED';
-  const isError = fs.state === 'ERROR';
+  const isLive = (fs.state === 'LIVE' && fs.serverConfirmed) || isGasDirect;
+  const isOffline = !isGasDirect && fs.state === 'OFFLINE_CACHE';
+  const isAuthReq = !isGasDirect && fs.state === 'AUTH_REQUIRED';
+  const isError = !isGasDirect && fs.state === 'ERROR';
 
-  const label = isLive
-    ? fs.hasPendingWrites
-      ? 'Cloud Syncing'
-      : compact
-        ? 'Cloud Live'
-        : 'Firestore Live'
-    : isOffline
-      ? compact
-        ? 'Offline Cache'
-        : 'Offline (Cached — Not Confirmed)'
-      : isAuthReq
+  const label = isGasDirect && !(fs.state === 'LIVE' && fs.serverConfirmed)
+    ? compact
+      ? 'Sheets Live'
+      : 'Google Sheet 24/7 Live'
+    : isLive
+      ? fs.hasPendingWrites
+        ? 'Cloud Syncing'
+        : compact
+          ? 'Cloud Live'
+          : 'Firestore Live'
+      : isOffline
         ? compact
-          ? 'Sign in for Cloud'
-          : 'Cloud Sign-In Needed'
-        : isError
-          ? 'Cloud Error'
-          : 'Connecting...';
+          ? 'Offline Cache'
+          : 'Offline (Cached — Not Confirmed)'
+        : isAuthReq
+          ? compact
+            ? 'Sign in for Cloud'
+            : 'Cloud Sign-In Needed'
+          : isError
+            ? 'Cloud Error'
+            : 'Connecting...';
 
   const toneClass = isLive
     ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
