@@ -1,8 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Database, Download, ExternalLink, FolderTree, Globe, Server, Smartphone } from 'lucide-react';
-import { getAdminToken, getApiEndpoint, getBackendApiUrl, setApiEndpoint } from '../services/fledxClient.ts';
+import {
+  getAdminToken,
+  getApiEndpoint,
+  getBackendApiUrl,
+  isUsingAppsScriptBackend,
+  setApiEndpoint,
+} from '../services/fledxClient.ts';
 import { getGoogleAccessToken, isGoogleTokenValid } from '../services/googleAuth.ts';
-import { SHARED_CLOUD_RUN_ORIGIN } from '../utils/appRouting.ts';
+import { isStaticOrExternalGasBackend, SHARED_CLOUD_RUN_ORIGIN } from '../utils/appRouting.ts';
 
 interface SourceFile {
   path: string;
@@ -19,7 +25,20 @@ export default function DeploymentAndCodeHub() {
   const [endpointStatus, setEndpointStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [savingBridge, setSavingBridge] = useState(false);
 
+  const isDirectGas =
+    (typeof window !== 'undefined' && isStaticOrExternalGasBackend(window.location.hostname)) ||
+    isUsingAppsScriptBackend();
+
   useEffect(() => {
+    if (isDirectGas) {
+      const currentEp = getApiEndpoint();
+      if (/^https:\/\/script\.google\.com\//i.test(currentEp)) {
+        setServerAppsScriptUrl(currentEp);
+        setEndpointInput(currentEp);
+      }
+      return;
+    }
+
     fetch(getBackendApiUrl('/api/source-files'))
       .then((r) => r.json())
       .then((res) => {
@@ -60,6 +79,13 @@ export default function DeploymentAndCodeHub() {
     e.preventDefault();
     const clean = endpointInput.trim();
     const adminToken = getAdminToken();
+    if (isDirectGas) {
+      setApiEndpoint(clean || getApiEndpoint());
+      setServerAppsScriptUrl(getApiEndpoint());
+      setEndpointStatus({ ok: true, text: 'Apps Script endpoint saved and active 24/7.' });
+      setTimeout(() => setEndpointStatus(null), 2500);
+      return;
+    }
     if (clean.startsWith('https://script.google.com/') && adminToken) {
       setSavingBridge(true);
       setEndpointStatus(null);

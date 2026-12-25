@@ -26,9 +26,15 @@ const MAX_CONCURRENT_GAS_REQUESTS = 4;
 let activeGasRequests = 0;
 const gasWaitQueue: Array<() => void> = [];
 
-async function runWithGasLimit<R>(fn: () => Promise<R>): Promise<R> {
+async function runWithGasLimit<R>(fn: () => Promise<R>, priority = false): Promise<R> {
   if (activeGasRequests >= MAX_CONCURRENT_GAS_REQUESTS) {
-    await new Promise<void>((resolve) => gasWaitQueue.push(resolve));
+    await new Promise<void>((resolve) => {
+      if (priority) {
+        gasWaitQueue.unshift(resolve);
+      } else {
+        gasWaitQueue.push(resolve);
+      }
+    });
   }
   activeGasRequests++;
   try {
@@ -237,7 +243,15 @@ async function executeFledxFetch<T = unknown>(
     }
   };
 
-  return isExternalGas ? runWithGasLimit(executeOnce) : executeOnce();
+  const isPriorityGasAction =
+    !isSafeReadAction(action) ||
+    action === 'getAdminDashboard' ||
+    action === 'getDropdownData' ||
+    action === 'validateAdminSession' ||
+    action === 'validateRiderSession' ||
+    action === 'validateMechanicSession';
+
+  return isExternalGas ? runWithGasLimit(executeOnce, isPriorityGasAction) : executeOnce();
 }
 
 export async function refreshAdminSessionClient(): Promise<boolean> {
