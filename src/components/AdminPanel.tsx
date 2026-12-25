@@ -65,10 +65,12 @@ import {
   YAxis,
 } from 'recharts';
 import {
+  type ApiResponse,
   callFledxApi,
   fileToBase64,
   getAdminToken,
   getSecureFileUrl,
+  isUsingAppsScriptBackend,
   refreshAdminSessionClient,
   setAdminToken,
 } from '../services/fledxClient.ts';
@@ -98,6 +100,7 @@ import { downloadCsvRows, downloadExcelWorkbook } from '../utils/excelExport.ts'
 import { findConversationByRiderId, normalizeRiderId } from '../utils/chatHelpers.ts';
 import { formatCanonicalBikeBrand, getPartBikeBrand, normalizeBikeBrandKey } from '../utils/bikeBrandParts.ts';
 import { isRiderProfileLocked } from '../utils/profileLock.ts';
+import { isStaticNoServerHost, withBasePath } from '../utils/appRouting.ts';
 
 type AdminTab =
   | 'dashboard'
@@ -218,6 +221,8 @@ export default function AdminPanel() {
   const [pinResetTarget, setPinResetTarget] = useState<{ AdminID: string; AdminName: string; PIN: string } | null>(null);
 
   const [dashboard, setDashboard] = useState<Record<string, unknown> | null>(null);
+  const [loadingDashboard, setLoadingDashboard] = useState<boolean>(false);
+  const [dashboardLoadError, setDashboardLoadError] = useState<string>('');
   const [riders, setRiders] = useState<Array<Record<string, unknown>>>([]);
   const [bikes, setBikes] = useState<Array<Record<string, unknown>>>([]);
   const [assignmentsData, setAssignmentsData] = useState<{
@@ -292,7 +297,7 @@ export default function AdminPanel() {
   const toAbsoluteUrl = (pathOrUrl: string) => {
     if (!pathOrUrl) return '';
     if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
-    return `${window.location.origin}${pathOrUrl.startsWith('/') ? '' : '/'}${pathOrUrl}`;
+    return `${window.location.origin}${withBasePath(pathOrUrl, import.meta.env.BASE_URL)}`;
   };
 
   // Team contacts state
@@ -985,41 +990,41 @@ export default function AdminPanel() {
       return;
     }
     const reqSeq = ++loadSeqRef.current;
-    const [
-      dashRes,
-      ridersRes,
-      bikesRes,
-      asnRes,
-      docsRes,
-      inspRes,
-      maintRes,
-      penRes,
-      oilRes,
-      baseRes,
-      reqRes,
-      convRes,
-      emRes,
-      logRes,
-      ddRes,
-      admUsersRes,
-      setRes,
-      tcRes,
-      mechRes,
-      mechJobsRes,
-      mechAttRes,
-      mechOtRes,
-      sentAlertsRes,
-      downloadsRes,
-      partsCatRes,
-      partsReqRes,
-      oilInvRes,
-      driveFilesRes,
-      recycleRes,
-    ] = await Promise.all([
+    setLoadingDashboard(true);
+    setDashboardLoadError('');
+
+    // Wave 1: Load core summary & lookup tables first so Dashboard renders immediately without saturating Apps Script
+    const wave1 = await Promise.allSettled([
       callFledxApi<Record<string, unknown>>('getAdminDashboard', {}, 'admin'),
       callFledxApi<Array<Record<string, unknown>>>('getAllRiders', {}, 'admin'),
       callFledxApi<Array<Record<string, unknown>>>('getAllBikes', {}, 'admin'),
       callFledxApi<typeof assignmentsData>('getLiveAssignments', {}, 'admin'),
+      callFledxApi<typeof dropdowns>('getDropdownData'),
+    ]);
+    if (reqSeq !== loadSeqRef.current) return;
+
+    const dashRes = wave1[0].status === 'fulfilled' ? wave1[0].value : null;
+    const ridersRes = wave1[1].status === 'fulfilled' ? wave1[1].value : null;
+    const bikesRes = wave1[2].status === 'fulfilled' ? wave1[2].value : null;
+    const asnRes = wave1[3].status === 'fulfilled' ? wave1[3].value : null;
+    const ddRes = wave1[4].status === 'fulfilled' ? wave1[4].value : null;
+
+    if (dashRes?.success && dashRes.data) {
+      setDashboard(dashRes.data);
+      setDashboardLoadError('');
+    } else if (!dashboard) {
+      setDashboardLoadError(
+        dashRes?.message || 'Could not load dashboard metrics yet. Tap Retry to refresh.'
+      );
+    }
+    if (ridersRes?.success && Array.isArray(ridersRes.data)) setRiders(ridersRes.data);
+    if (bikesRes?.success && Array.isArray(bikesRes.data)) setBikes(bikesRes.data);
+    if (asnRes?.success && asnRes.data) setAssignmentsData(asnRes.data);
+    if (ddRes?.success && ddRes.data) setDropdowns(ddRes.data);
+    setLoadingDashboard(false);
+
+    // Wave 2: Populate remaining modules cleanly (queued through fledxClient concurrency limiter when on GAS)
+    const wave2 = await Promise.allSettled([
       callFledxApi<Array<Record<string, unknown>>>('getAllDocuments', {}, 'admin'),
       callFledxApi<Array<Record<string, unknown>>>('getBikeInspections', {}, 'admin'),
       callFledxApi<Array<Record<string, unknown>>>('getMaintenanceHistory', {}, 'admin'),
@@ -1030,7 +1035,6 @@ export default function AdminPanel() {
       callFledxApi<Array<Record<string, unknown>>>('getAllConversations', {}, 'admin'),
       callFledxApi<Array<Record<string, unknown>>>('getEmergencyAlerts', {}, 'admin'),
       callFledxApi<Array<Record<string, unknown>>>('getActivityLogs', {}, 'admin'),
-      callFledxApi<typeof dropdowns>('getDropdownData'),
       callFledxApi<Array<Record<string, unknown>>>('getAdminUsers', {}, 'admin'),
       callFledxApi<Array<Record<string, unknown>>>('getSettings', {}, 'admin'),
       callFledxApi<Array<Record<string, unknown>>>('adminGetTeamContacts', {}, 'admin'),
@@ -1056,46 +1060,76 @@ export default function AdminPanel() {
     ]);
     // Ignore stale out-of-order responses so older polls never overwrite newer Handover/Receiving updates
     if (reqSeq !== loadSeqRef.current) return;
-    if (dashRes.success && dashRes.data) setDashboard(dashRes.data);
-    if (ridersRes.success && Array.isArray(ridersRes.data)) setRiders(ridersRes.data);
-    if (bikesRes.success && Array.isArray(bikesRes.data)) setBikes(bikesRes.data);
-    if (asnRes.success && asnRes.data) setAssignmentsData(asnRes.data);
-    if (docsRes.success && Array.isArray(docsRes.data)) setDocuments(docsRes.data);
-    if (inspRes.success && Array.isArray(inspRes.data)) setInspections(inspRes.data);
-    if (maintRes.success && Array.isArray(maintRes.data)) setMaintenanceHistory(maintRes.data);
-    if (penRes.success && Array.isArray(penRes.data)) setPenalties(penRes.data);
-    if (oilRes.success && Array.isArray(oilRes.data)) setOilRequests(oilRes.data);
-    if (baseRes.success && Array.isArray(baseRes.data)) setOilBaselines(baseRes.data);
-    if (reqRes.success && Array.isArray(reqRes.data)) setRequests(reqRes.data);
-    if (convRes.success && Array.isArray(convRes.data)) setConversations(convRes.data);
-    if (emRes && emRes.success && Array.isArray(emRes.data)) setEmergencyAlerts(emRes.data);
-    if (logRes.success && Array.isArray(logRes.data)) setLogs(logRes.data);
-    if (ddRes.success && ddRes.data) setDropdowns(ddRes.data);
-    if (admUsersRes.success && Array.isArray(admUsersRes.data)) setAdminUsers(admUsersRes.data);
-    if (setRes.success && Array.isArray(setRes.data)) setSettingsList(setRes.data);
-    if (tcRes && tcRes.success && Array.isArray(tcRes.data)) setTeamContacts(tcRes.data);
-    if (mechRes && mechRes.success && Array.isArray(mechRes.data)) setMechanicsList(mechRes.data);
-    if (mechJobsRes && mechJobsRes.success && Array.isArray(mechJobsRes.data)) setMechanicJobsList(mechJobsRes.data);
-    if (mechAttRes && mechAttRes.success && Array.isArray(mechAttRes.data)) setMechanicAttList(mechAttRes.data);
-    if (mechOtRes && mechOtRes.success && Array.isArray(mechOtRes.data)) setMechanicOtList(mechOtRes.data);
-    if (sentAlertsRes && sentAlertsRes.success && Array.isArray(sentAlertsRes.data)) setSentAlertsList(sentAlertsRes.data);
-    if (downloadsRes && downloadsRes.success && Array.isArray(downloadsRes.data)) setAppDownloads(downloadsRes.data);
-    if (partsCatRes && partsCatRes.success && partsCatRes.data) {
+
+    const val = <T,>(idx: number): ApiResponse<T> | null => {
+      const settled = wave2[idx];
+      return settled && settled.status === 'fulfilled' ? (settled.value as ApiResponse<T>) : null;
+    };
+
+    const docsRes = val<Array<Record<string, unknown>>>(0);
+    const inspRes = val<Array<Record<string, unknown>>>(1);
+    const maintRes = val<Array<Record<string, unknown>>>(2);
+    const penRes = val<Array<Record<string, unknown>>>(3);
+    const oilRes = val<Array<Record<string, unknown>>>(4);
+    const baseRes = val<Array<Record<string, unknown>>>(5);
+    const reqRes = val<Array<Record<string, unknown>>>(6);
+    const convRes = val<Array<Record<string, unknown>>>(7);
+    const emRes = val<Array<Record<string, unknown>>>(8);
+    const logRes = val<Array<Record<string, unknown>>>(9);
+    const admUsersRes = val<Array<Record<string, unknown>>>(10);
+    const setRes = val<Array<Record<string, unknown>>>(11);
+    const tcRes = val<Array<Record<string, unknown>>>(12);
+    const mechRes = val<Array<Record<string, unknown>>>(13);
+    const mechJobsRes = val<Array<Record<string, unknown>>>(14);
+    const mechAttRes = val<Array<Record<string, unknown>>>(15);
+    const mechOtRes = val<Array<Record<string, unknown>>>(16);
+    const sentAlertsRes = val<Array<Record<string, unknown>>>(17);
+    const downloadsRes = val<Array<Record<string, unknown>>>(18);
+    const partsCatRes = val<{ parts?: Array<Record<string, unknown>>; priceHistory?: Array<Record<string, unknown>> }>(19);
+    const partsReqRes = val<{
+      partRequests?: Array<Record<string, unknown>>;
+      repairRequests?: Array<Record<string, unknown>>;
+      otherPartRequests?: Array<Record<string, unknown>>;
+    }>(20);
+    const oilInvRes = val<Array<Record<string, unknown>>>(21);
+    const driveFilesRes = val<Array<Record<string, unknown>>>(22);
+    const recycleRes = val<Array<Record<string, unknown>>>(23);
+
+    if (docsRes?.success && Array.isArray(docsRes.data)) setDocuments(docsRes.data);
+    if (inspRes?.success && Array.isArray(inspRes.data)) setInspections(inspRes.data);
+    if (maintRes?.success && Array.isArray(maintRes.data)) setMaintenanceHistory(maintRes.data);
+    if (penRes?.success && Array.isArray(penRes.data)) setPenalties(penRes.data);
+    if (oilRes?.success && Array.isArray(oilRes.data)) setOilRequests(oilRes.data);
+    if (baseRes?.success && Array.isArray(baseRes.data)) setOilBaselines(baseRes.data);
+    if (reqRes?.success && Array.isArray(reqRes.data)) setRequests(reqRes.data);
+    if (convRes?.success && Array.isArray(convRes.data)) setConversations(convRes.data);
+    if (emRes?.success && Array.isArray(emRes.data)) setEmergencyAlerts(emRes.data);
+    if (logRes?.success && Array.isArray(logRes.data)) setLogs(logRes.data);
+    if (admUsersRes?.success && Array.isArray(admUsersRes.data)) setAdminUsers(admUsersRes.data);
+    if (setRes?.success && Array.isArray(setRes.data)) setSettingsList(setRes.data);
+    if (tcRes?.success && Array.isArray(tcRes.data)) setTeamContacts(tcRes.data);
+    if (mechRes?.success && Array.isArray(mechRes.data)) setMechanicsList(mechRes.data);
+    if (mechJobsRes?.success && Array.isArray(mechJobsRes.data)) setMechanicJobsList(mechJobsRes.data);
+    if (mechAttRes?.success && Array.isArray(mechAttRes.data)) setMechanicAttList(mechAttRes.data);
+    if (mechOtRes?.success && Array.isArray(mechOtRes.data)) setMechanicOtList(mechOtRes.data);
+    if (sentAlertsRes?.success && Array.isArray(sentAlertsRes.data)) setSentAlertsList(sentAlertsRes.data);
+    if (downloadsRes?.success && Array.isArray(downloadsRes.data)) setAppDownloads(downloadsRes.data);
+    if (partsCatRes?.success && partsCatRes.data) {
       if (Array.isArray(partsCatRes.data.parts)) setPartsCatalogue(partsCatRes.data.parts);
       if (Array.isArray(partsCatRes.data.priceHistory)) setPartsPriceHistory(partsCatRes.data.priceHistory);
     }
-    if (partsReqRes && partsReqRes.success && partsReqRes.data) {
+    if (partsReqRes?.success && partsReqRes.data) {
       if (Array.isArray(partsReqRes.data.partRequests)) setRiderPartRequests(partsReqRes.data.partRequests);
       if (Array.isArray(partsReqRes.data.repairRequests)) setRepairRequests(partsReqRes.data.repairRequests);
       if (Array.isArray(partsReqRes.data.otherPartRequests)) setOtherPartRequests(partsReqRes.data.otherPartRequests);
     }
-    if (oilInvRes && oilInvRes.success && Array.isArray(oilInvRes.data)) {
+    if (oilInvRes?.success && Array.isArray(oilInvRes.data)) {
       setOilInvoicesList(oilInvRes.data);
     }
-    if (driveFilesRes && driveFilesRes.success && Array.isArray(driveFilesRes.data)) {
+    if (driveFilesRes?.success && Array.isArray(driveFilesRes.data)) {
       setDriveFiles(driveFilesRes.data);
     }
-    if (recycleRes && recycleRes.success && Array.isArray(recycleRes.data)) {
+    if (recycleRes?.success && Array.isArray(recycleRes.data)) {
       setRecycleBinItems(recycleRes.data);
     }
     if (activeTabRef.current === 'reports') {
@@ -1124,6 +1158,18 @@ export default function AdminPanel() {
         cleanUrl.searchParams.delete('openFile');
         window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
       }
+    }
+    if (
+      (typeof window !== 'undefined' && isStaticNoServerHost(window.location.hostname)) ||
+      isUsingAppsScriptBackend()
+    ) {
+      setGoogleSyncStatus({
+        syncState: 'CONNECTED',
+        lastSyncedAt: 'Live 24/7 Google Sheet',
+        lastSyncError: '',
+        isPermanentBackendConnected: true,
+      });
+      return;
     }
     try {
       const gsRes = await fetch('/api/google/status', {
@@ -1186,6 +1232,20 @@ export default function AdminPanel() {
     setSyncingNow(true);
     setGoogleSyncStatus((prev) => ({ ...prev, syncState: 'SYNCING' }));
     try {
+      if (
+        (typeof window !== 'undefined' && isStaticNoServerHost(window.location.hostname)) ||
+        isUsingAppsScriptBackend()
+      ) {
+        await loadAllAdminData();
+        setGoogleSyncStatus({
+          syncState: 'CONNECTED',
+          lastSyncedAt: 'Live 24/7 Google Sheet',
+          lastSyncError: '',
+          isPermanentBackendConnected: true,
+        });
+        notify(true, 'Live Google Sheet data refreshed.');
+        return;
+      }
       const res = await fetch('/api/google/sync-now', {
         method: 'POST',
         headers: {
@@ -1265,7 +1325,10 @@ export default function AdminPanel() {
 
   useEffect(() => {
     if (!admin) return;
-    if (isGoogleTokenValid()) {
+    const isStaticOrGas =
+      (typeof window !== 'undefined' && isStaticNoServerHost(window.location.hostname)) ||
+      isUsingAppsScriptBackend();
+    if (!isStaticOrGas && isGoogleTokenValid()) {
       const tok = getGoogleAccessToken();
       if (tok) {
         fetch('/api/google/register-token', {
@@ -1421,7 +1484,7 @@ export default function AdminPanel() {
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-3">
-                <img src="/admin/icons/admin-192.png" alt="FLEDX Admin" className="w-10 h-10 rounded-xl shadow-xs border border-slate-200" />
+                <img src={withBasePath('/admin/icons/admin-192.png', import.meta.env.BASE_URL)} alt="FLEDX Admin" className="w-10 h-10 rounded-xl shadow-xs border border-slate-200" />
                 <div>
                   <span className="font-display font-bold text-sm tracking-wide text-[#102139]">FLEDX ADMIN &amp; DESKTOP PANEL</span>
                   <p className="text-[11px] text-[#16C5AC] font-semibold">Mobile &amp; Desktop Installable App</p>
@@ -1718,7 +1781,7 @@ export default function AdminPanel() {
           >
             <Menu className="w-5 h-5" />
           </button>
-          <img src="/icons/admin-192.png" alt="FLEDX Admin" className="w-8 h-8 rounded-lg border border-white/15 shrink-0" />
+          <img src={withBasePath('/admin/icons/admin-192.png', import.meta.env.BASE_URL)} alt="FLEDX Admin" className="w-8 h-8 rounded-lg border border-white/15 shrink-0" />
           <div className="min-w-0">
             <div className="text-[10px] font-semibold text-[#16C5AC] leading-tight truncate">{String(admin.Role)}</div>
             <div className="font-display font-bold text-sm leading-tight truncate">{activeNavLabel}</div>
@@ -1749,7 +1812,7 @@ export default function AdminPanel() {
           <aside className="relative z-10 w-[min(18rem,85vw)] bg-[#102139] text-white h-full flex flex-col shadow-2xl">
             <div className="p-4 border-b border-white/10 flex items-center justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
-                <img src="/icons/admin-192.png" alt="FLEDX Admin" className="w-9 h-9 rounded-xl border border-white/15 shrink-0" />
+                <img src={withBasePath('/admin/icons/admin-192.png', import.meta.env.BASE_URL)} alt="FLEDX Admin" className="w-9 h-9 rounded-xl border border-white/15 shrink-0" />
                 <div className="min-w-0">
                   <div className="text-[10px] font-semibold text-[#16C5AC] truncate">{String(admin.Role)}</div>
                   <div className="font-display font-bold text-sm truncate">{String(admin.AdminName)}</div>
@@ -1806,7 +1869,7 @@ export default function AdminPanel() {
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 lg:sticky lg:top-0 lg:h-screen bg-[#102139] text-white shrink-0 flex-col">
         <div className="p-5 border-b border-white/10 flex items-center gap-3">
-          <img src="/icons/admin-192.png" alt="FLEDX Admin" className="w-10 h-10 rounded-xl border border-white/15 shrink-0" />
+          <img src={withBasePath('/admin/icons/admin-192.png', import.meta.env.BASE_URL)} alt="FLEDX Admin" className="w-10 h-10 rounded-xl border border-white/15 shrink-0" />
           <div className="min-w-0">
             <div className="text-[11px] font-semibold text-[#16C5AC]">{String(admin.Role)}</div>
             <div className="font-display font-bold text-base truncate">{String(admin.AdminName)}</div>
@@ -1881,6 +1944,29 @@ export default function AdminPanel() {
         )}
 
         {/* A. DASHBOARD */}
+        {activeTab === 'dashboard' && !dashboard && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <RefreshCw className={`w-5 h-5 text-[#16C5AC] shrink-0 mt-0.5 ${loadingDashboard ? 'animate-spin' : ''}`} />
+              <div>
+                <h2 className="font-display text-base font-bold text-[#102139]">
+                  {loadingDashboard ? 'Loading Live Fleet Dashboard...' : 'Dashboard Summary Unavailable'}
+                </h2>
+                <p className="text-xs text-slate-600 mt-1">
+                  {dashboardLoadError || 'Syncing fleet metrics from Google Sheets. This usually takes a few seconds.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => loadAllAdminData()}
+              disabled={loadingDashboard}
+              className="px-4 py-2 rounded-xl bg-[#102139] text-white text-xs font-semibold hover:bg-[#193256] disabled:opacity-50 shrink-0"
+            >
+              {loadingDashboard ? 'Loading...' : 'Retry'}
+            </button>
+          </div>
+        )}
         {activeTab === 'dashboard' && dashboard && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -8508,7 +8594,7 @@ export default function AdminPanel() {
                   rawId === 'admin'
                     ? rawId
                     : 'rider';
-                const iconSrc = `/${id}/icons/${id}-192.png`;
+                const iconSrc = withBasePath(`/${id}/icons/${id}-192.png`, import.meta.env.BASE_URL);
                 const appDirectUrl = toAbsoluteUrl(String(item.AppUrl || `/${id}/`));
                 const isAdminApp = id === 'admin';
 

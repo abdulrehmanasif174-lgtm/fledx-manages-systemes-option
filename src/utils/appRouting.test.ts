@@ -4,6 +4,7 @@ import {
   PUBLIC_APPS_SCRIPT_ENDPOINT,
   SHARED_CLOUD_RUN_ORIGIN,
   isStaticNoServerHost,
+  isStaticOrExternalGasBackend,
   normalizeBasePath,
   resolveDefaultApiEndpoint,
   resolveServerApiUrl,
@@ -39,6 +40,13 @@ test('static GitHub Pages hosts resolve API URLs to live Cloud Run backend while
   assert.equal(isStaticNoServerHost('abdulrehman.github.io'), true);
   assert.equal(isStaticNoServerHost('localhost'), false);
   assert.equal(isStaticNoServerHost('my-app.vercel.app'), false);
+
+  assert.equal(isStaticOrExternalGasBackend('abdulrehman.github.io', ''), true);
+  assert.equal(
+    isStaticOrExternalGasBackend('localhost', 'https://script.google.com/macros/s/123/exec'),
+    true
+  );
+  assert.equal(isStaticOrExternalGasBackend('localhost', '/api/fledx'), false);
 
   assert.equal(resolveDefaultApiEndpoint('localhost', ''), '/api/fledx');
   assert.equal(resolveDefaultApiEndpoint('my-app.vercel.app', ''), '/api/fledx');

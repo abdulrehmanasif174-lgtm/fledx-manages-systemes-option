@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, RefreshCw, RotateCcw, WifiOff } from 'lucide-react';
 import { getHealthCheckUrl } from '../services/fledxClient.ts';
+import { withBasePath } from '../utils/appRouting.ts';
 import {
   classifyStartupFailure,
   probeBackendHealth,
@@ -90,7 +91,7 @@ export const StartupShell: React.FC<StartupShellProps> = ({
       <div className={`w-full max-w-md rounded-2xl p-6 sm:p-8 space-y-5 ${cardClass}`}>
         <div className="flex items-center gap-3.5">
           <img
-            src={appIconSrc}
+            src={appIconSrc.startsWith('/') ? withBasePath(appIconSrc, import.meta.env.BASE_URL) : appIconSrc}
             alt={appLabel}
             className="w-12 h-12 rounded-xl border border-white/15 bg-white object-cover shrink-0"
           />

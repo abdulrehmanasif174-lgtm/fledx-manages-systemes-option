@@ -33,6 +33,7 @@ import { useRealtimeSync } from '../hooks/useRealtimeSync.ts';
 import StatusBadge from './StatusBadge.tsx';
 import { formatDaysRemainingLabel } from '../utils/statusConfig.ts';
 import { FormsAllBikesTab } from './FormsAllBikesTab.tsx';
+import { withBasePath } from '../utils/appRouting.ts';
 import { LanguageSwitcher } from './LanguageSwitcher.tsx';
 import { PushAlertButton } from './PushAlertButton.tsx';
 
@@ -762,7 +763,7 @@ export default function FormsApp() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2.5">
-                <img src="/forms/icons/forms-192.png" alt="FLEDX Forms" className="w-9 h-9 rounded-xl shadow-xs border border-slate-200" />
+                <img src={withBasePath('/forms/icons/forms-192.png', import.meta.env.BASE_URL)} alt="FLEDX Forms" className="w-9 h-9 rounded-xl shadow-xs border border-slate-200" />
                 <span className="font-display font-extrabold text-sm tracking-wider text-[#102139]">
                   {t.appTitle}
                 </span>
@@ -902,7 +903,7 @@ export default function FormsApp() {
       <header className="bg-[#102139] text-white sticky top-0 z-30 border-b border-white/10">
         <div className="max-w-5xl mx-auto px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <img src="/icons/forms-192.png" alt="FLEDX Forms" className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-xs border border-white/20 shrink-0" />
+            <img src={withBasePath('/forms/icons/forms-192.png', import.meta.env.BASE_URL)} alt="FLEDX Forms" className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-xs border border-white/20 shrink-0" />
             <div className="min-w-0">
               <div className="font-display font-extrabold text-sm sm:text-base tracking-wide flex items-center gap-2 truncate">
                 <span className="truncate">{t.appTitle}</span>

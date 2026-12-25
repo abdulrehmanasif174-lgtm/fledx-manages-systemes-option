@@ -55,6 +55,7 @@ import { FirestoreStatusPill } from './FirestoreStatusPill.tsx';
 import { LanguageSwitcher } from './LanguageSwitcher.tsx';
 import { PushAlertButton } from './PushAlertButton.tsx';
 import { StartupShell } from './StartupShell.tsx';
+import { isStaticOrExternalGasBackend } from '../utils/appRouting.ts';
 import { classifyStartupFailure, type StartupFailureInfo } from '../utils/startupResilience.ts';
 import { useActivePolling } from '../hooks/useActivePolling.ts';
 import { useRealtimeSync } from '../hooks/useRealtimeSync.ts';
@@ -620,18 +621,26 @@ export default function RiderMobileApp() {
         WorkLocation: String(res.data.rider.WorkLocation || ''),
       });
     }
-    try {
-      const siRes = await fetch('/api/google/public-sync-info');
-      const siJson = await siRes.json();
-      if (siJson?.success && siJson.data) {
-        setSyncInfo({
-          syncState: String(siJson.data.syncState || 'CONNECTED'),
-          lastSyncedAt: String(siJson.data.lastSyncedAt || ''),
-          lastSyncError: String(siJson.data.lastSyncError || ''),
-        });
+    if (typeof window !== 'undefined' && isStaticOrExternalGasBackend(window.location.hostname)) {
+      setSyncInfo({
+        syncState: 'CONNECTED',
+        lastSyncedAt: 'Live 24/7 Google Sheet',
+        lastSyncError: '',
+      });
+    } else {
+      try {
+        const siRes = await fetch('/api/google/public-sync-info');
+        const siJson = await siRes.json();
+        if (siJson?.success && siJson.data) {
+          setSyncInfo({
+            syncState: String(siJson.data.syncState || 'CONNECTED'),
+            lastSyncedAt: String(siJson.data.lastSyncedAt || ''),
+            lastSyncError: String(siJson.data.lastSyncError || ''),
+          });
+        }
+      } catch {
+        // Ignore transient poll errors
       }
-    } catch {
-      // Ignore transient poll errors
     }
   };
 

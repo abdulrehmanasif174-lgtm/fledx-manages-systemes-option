@@ -22,6 +22,24 @@ const lastUnauthorizedAt: Partial<Record<FledxAuthScope, number>> = {};
 let inFlightAdminRefresh: Promise<boolean> | null = null;
 let inFlightFormsRefresh: Promise<boolean> | null = null;
 
+const MAX_CONCURRENT_GAS_REQUESTS = 4;
+let activeGasRequests = 0;
+const gasWaitQueue: Array<() => void> = [];
+
+async function runWithGasLimit<R>(fn: () => Promise<R>): Promise<R> {
+  if (activeGasRequests >= MAX_CONCURRENT_GAS_REQUESTS) {
+    await new Promise<void>((resolve) => gasWaitQueue.push(resolve));
+  }
+  activeGasRequests++;
+  try {
+    return await fn();
+  } finally {
+    activeGasRequests--;
+    const next = gasWaitQueue.shift();
+    if (next) next();
+  }
+}
+
 function notifyUnauthorized(scope: FledxAuthScope, message: string) {
   try {
     if (typeof window !== 'undefined') {
@@ -57,6 +75,10 @@ export function getHealthCheckUrl(): string {
     return endpoint;
   }
   return getBackendApiUrl('/api/health');
+}
+
+export function isUsingAppsScriptBackend(): boolean {
+  return /^https:\/\/script\.google\.com\//i.test(getApiEndpoint());
 }
 
 export function getApiEndpoint(): string {
@@ -168,45 +190,54 @@ async function executeFledxFetch<T = unknown>(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const controller = new AbortController();
-  const timeoutMs = resolveRequestTimeoutMs(action, sanitizedPayload);
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const executeOnce = async (): Promise<{
+    json?: ApiResponse<T>;
+    rawError?: string;
+    httpStatus?: number;
+    retryable?: boolean;
+  }> => {
+    const controller = new AbortController();
+    const timeoutMs = resolveRequestTimeoutMs(action, sanitizedPayload);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers,
-      cache: 'no-store',
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    const text = await res.text();
     try {
-      const parsed = JSON.parse(text) as ApiResponse<T>;
-      notifyNetworkState('healthy');
-      return { json: parsed, httpStatus: res.status };
-    } catch {
-      const info = classifyStartupFailure(null, res.status);
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        ...(isExternalGas ? {} : { cache: 'no-store' as RequestCache }),
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      const text = await res.text();
+      try {
+        const parsed = JSON.parse(text) as ApiResponse<T>;
+        notifyNetworkState('healthy');
+        return { json: parsed, httpStatus: res.status };
+      } catch {
+        const info = classifyStartupFailure(null, res.status);
+        notifyNetworkState('degraded', info.guidance);
+        return {
+          httpStatus: res.status,
+          retryable: isTransientRetryableStatus(res.status),
+          rawError:
+            res.status === 404
+              ? 'API endpoint not found (404). Please verify backend status.'
+              : info.guidance,
+        };
+      }
+    } catch (err) {
+      const info = classifyStartupFailure(err);
       notifyNetworkState('degraded', info.guidance);
       return {
-        httpStatus: res.status,
-        retryable: isTransientRetryableStatus(res.status),
-        rawError:
-          res.status === 404
-            ? 'API endpoint not found (404). Please verify backend status.'
-            : info.guidance,
+        rawError: info.guidance,
+        retryable: info.retryable,
       };
+    } finally {
+      clearTimeout(timer);
     }
-  } catch (err) {
-    const info = classifyStartupFailure(err);
-    notifyNetworkState('degraded', info.guidance);
-    return {
-      rawError: info.guidance,
-      retryable: info.retryable,
-    };
-  } finally {
-    clearTimeout(timer);
-  }
+  };
+
+  return isExternalGas ? runWithGasLimit(executeOnce) : executeOnce();
 }
 
 export async function refreshAdminSessionClient(): Promise<boolean> {

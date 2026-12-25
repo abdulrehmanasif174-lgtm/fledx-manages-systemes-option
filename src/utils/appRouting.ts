@@ -87,3 +87,19 @@ export function resolveDefaultApiEndpoint(
   }
   return resolveServerApiUrl('/api/fledx', hostname, remoteOrigin);
 }
+
+export function isStaticOrExternalGasBackend(
+  hostname?: string,
+  storedEndpoint?: string
+): boolean {
+  if (isStaticNoServerHost(hostname)) return true;
+  let cleanStored = String(storedEndpoint || '').trim();
+  if (!cleanStored && typeof localStorage !== 'undefined') {
+    try {
+      cleanStored = localStorage.getItem('fledx_api_endpoint') || '';
+    } catch {
+      cleanStored = '';
+    }
+  }
+  return /^https:\/\/script\.google\.com\//i.test(cleanStored);
+}

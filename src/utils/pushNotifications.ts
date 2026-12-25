@@ -10,6 +10,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getMessaging, getToken, isSupported } from 'firebase/messaging';
 import firebaseWebConfig from '../../firebase-applet-config.json';
 import { callFledxApi } from '../services/fledxClient.ts';
+import { withBasePath } from './appRouting.ts';
 
 export type PushEnableState =
   | 'idle'
@@ -73,9 +74,10 @@ export async function enableFledxPushAlerts(
       };
     }
 
+    const resolvedScope = withBasePath(appScope, import.meta.env.BASE_URL);
     const swReg =
-      (await navigator.serviceWorker.getRegistration(appScope)) ||
-      (await navigator.serviceWorker.register(`${appScope}sw.js`, { scope: appScope }));
+      (await navigator.serviceWorker.getRegistration(resolvedScope)) ||
+      (await navigator.serviceWorker.register(`${resolvedScope}sw.js`, { scope: resolvedScope }));
 
     const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseWebConfig);
     const messaging = getMessaging(app);

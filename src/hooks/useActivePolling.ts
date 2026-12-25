@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isStaticOrExternalGasBackend } from '../utils/appRouting.ts';
 
 const STORAGE_POLL_KEY = 'fledx_polling_interval_seconds';
 const DEFAULT_POLL_SECONDS = 30;
@@ -99,6 +100,7 @@ export function useActivePolling(
   // Fetch system-configured POLLING_INTERVAL_SECONDS periodically/on mount (only when not overridden)
   useEffect(() => {
     if (!enabled || clampedOverride !== null) return;
+    if (typeof window !== 'undefined' && isStaticOrExternalGasBackend(window.location.hostname)) return;
     let cancelled = false;
     fetch('/api/google/public-sync-info')
       .then((r) => r.json())

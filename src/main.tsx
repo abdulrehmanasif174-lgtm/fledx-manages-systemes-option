@@ -1,33 +1,12 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { normalizeBasePath, resolveStandaloneApp, withBasePath } from './utils/appRouting.ts';
 
 declare global {
   interface Window {
     __fledxSwStatus?: { ok: boolean; scope?: string; error?: string };
   }
-}
-
-function resolveCurrentAppKey(): string {
-  const path = window.location.pathname.toLowerCase();
-  const hash = window.location.hash.toLowerCase();
-  const params = new URLSearchParams(window.location.search);
-  const mode = (params.get('app') || '').toLowerCase();
-
-  if (path.startsWith('/forms') || hash.startsWith('#/forms') || mode === 'forms') return 'forms';
-  if (path.startsWith('/admin') || hash.startsWith('#/admin') || mode === 'admin') return 'admin';
-  if (
-    path.startsWith('/mechanic') ||
-    path.startsWith('/oil-mechanic') ||
-    hash.startsWith('#/mechanic') ||
-    hash.startsWith('#/oil-mechanic') ||
-    mode === 'mechanic' ||
-    mode === 'oil-mechanic'
-  ) {
-    return 'mechanic';
-  }
-  if (path.startsWith('/code') || path.startsWith('/setup') || hash.startsWith('#/code') || mode === 'code') return 'code';
-  return 'rider';
 }
 
 async function initServiceWorker() {
@@ -37,23 +16,26 @@ async function initServiceWorker() {
     return;
   }
 
+  const base = normalizeBasePath(import.meta.env.BASE_URL);
   const p = window.location.pathname.toLowerCase();
   // Unify legacy /oil-mechanic URL directly into unified Mechanic App Oil tab
-  if (p.startsWith('/oil-mechanic')) {
+  if (/(^|\/)oil-mechanic(\/|$)/.test(p)) {
     const params = new URLSearchParams(window.location.search);
     if (!params.has('tab')) params.set('tab', 'oil');
-    window.history.replaceState(null, '', `/mechanic/?${params.toString()}${window.location.hash}`);
+    window.history.replaceState(null, '', `${withBasePath('/mechanic/', base)}?${params.toString()}${window.location.hash}`);
   }
 
-  const appKey = resolveCurrentAppKey();
-  const swAppKey = appKey === 'code' ? 'admin' : appKey;
-  const scopedSwUrl = `/${swAppKey}/sw.js`;
-  const scopedScope = `/${swAppKey}/`;
+  const resolved = resolveStandaloneApp(window.location.pathname, window.location.hash, window.location.search);
+  const swAppKey = resolved.app === 'code' ? 'admin' : resolved.app;
+  const scopedSwUrl = withBasePath(`/${swAppKey}/sw.js`, base);
+  const scopedScope = withBasePath(`/${swAppKey}/`, base);
 
   try {
-    // Normalize bare /rider or / to /rider/ so start_url and scope match cleanly
+    // Normalize bare / or /<repo>/ or /rider to /<base>rider/ so start_url and scope match cleanly
     const currentPath = window.location.pathname.toLowerCase();
-    if (currentPath === '/' || currentPath === `/${swAppKey}`) {
+    const bareBase = base.toLowerCase();
+    const bareAppPath = scopedScope.slice(0, -1).toLowerCase();
+    if (currentPath === '/' || currentPath === bareBase || currentPath === bareAppPath) {
       window.history.replaceState(null, '', `${scopedScope}${window.location.search}${window.location.hash}`);
     }
 

@@ -20,6 +20,15 @@ import {
 } from './firebaseClient.ts';
 import { getAdminToken, getBackendApiUrl } from './fledxClient.ts';
 import { getGoogleAccessToken } from './googleAuth.ts';
+import { isStaticNoServerHost } from '../utils/appRouting.ts';
+
+function staticHostNotice(): string {
+  return 'This migration/backup tool requires the local or Cloud Run server. On GitHub Pages, your apps already save live data directly to your 24/7 Google Sheet.';
+}
+
+function isOnStaticHost(): boolean {
+  return typeof window !== 'undefined' && isStaticNoServerHost(window.location.hostname);
+}
 
 export const FLEDX_FIRESTORE_COLLECTIONS = [
   'riders',
@@ -79,6 +88,7 @@ export async function fetchMigrationExport(): Promise<{
   message: string;
   data?: MigrationExportBundle;
 }> {
+  if (isOnStaticHost()) return { success: false, message: staticHostNotice() };
   const res = await fetch(getBackendApiUrl('/api/firebase/migration-export'), {
     headers: adminHeaders(),
   });
@@ -90,6 +100,7 @@ export async function createServerLegacyBackup(): Promise<{
   message: string;
   data?: BackupSummary;
 }> {
+  if (isOnStaticHost()) return { success: false, message: staticHostNotice() };
   const res = await fetch(getBackendApiUrl('/api/firebase/backup'), {
     method: 'POST',
     headers: adminHeaders(),
@@ -103,6 +114,7 @@ export async function listServerBackups(): Promise<{
   message: string;
   data?: BackupSummary[];
 }> {
+  if (isOnStaticHost()) return { success: true, message: staticHostNotice(), data: [] };
   const res = await fetch(getBackendApiUrl('/api/firebase/backups'), {
     headers: adminHeaders(),
   });
@@ -110,6 +122,7 @@ export async function listServerBackups(): Promise<{
 }
 
 export async function downloadServerBackup(fileName: string): Promise<Record<string, unknown>> {
+  if (isOnStaticHost()) throw new Error(staticHostNotice());
   const res = await fetch(
     getBackendApiUrl(`/api/firebase/backups/${encodeURIComponent(fileName)}`),
     { headers: adminHeaders() }
@@ -386,6 +399,9 @@ export async function pushControlledFirestoreToSheets(): Promise<{
     } catch {
       counts[colName] = 0;
     }
+  }
+  if (isOnStaticHost()) {
+    return { success: false, message: staticHostNotice() };
   }
   const res = await fetch(getBackendApiUrl('/api/firebase/sheets-push-snapshot'), {
     method: 'POST',

@@ -40,6 +40,7 @@ import { OfflineIndicator, PWAInstallButton } from './PWAInstallBanner.tsx';
 import { FirestoreStatusPill } from './FirestoreStatusPill.tsx';
 import { LanguageSwitcher } from './LanguageSwitcher.tsx';
 import { PushAlertButton } from './PushAlertButton.tsx';
+import { isStaticOrExternalGasBackend, withBasePath } from '../utils/appRouting.ts';
 import { useActivePolling } from '../hooks/useActivePolling.ts';
 import { useRealtimeSync } from '../hooks/useRealtimeSync.ts';
 import {
@@ -314,18 +315,26 @@ export default function MechanicPortal({ defaultTab = 'dashboard' }: MechanicPor
     if (attRes.success && Array.isArray(attRes.data)) setAttendanceLogs(attRes.data);
     if (otRes.success && Array.isArray(otRes.data)) setOvertimeLogs(otRes.data);
     if (ntfRes.success && Array.isArray(ntfRes.data)) setNotifications(ntfRes.data);
-    try {
-      const siRes = await fetch('/api/google/public-sync-info');
-      const siJson = await siRes.json();
-      if (siJson?.success && siJson.data) {
-        setSyncInfo({
-          syncState: String(siJson.data.syncState || 'CONNECTED'),
-          lastSyncedAt: String(siJson.data.lastSyncedAt || ''),
-          lastSyncError: String(siJson.data.lastSyncError || ''),
-        });
+    if (typeof window !== 'undefined' && isStaticOrExternalGasBackend(window.location.hostname)) {
+      setSyncInfo({
+        syncState: 'CONNECTED',
+        lastSyncedAt: 'Live 24/7 Google Sheet',
+        lastSyncError: '',
+      });
+    } else {
+      try {
+        const siRes = await fetch('/api/google/public-sync-info');
+        const siJson = await siRes.json();
+        if (siJson?.success && siJson.data) {
+          setSyncInfo({
+            syncState: String(siJson.data.syncState || 'CONNECTED'),
+            lastSyncedAt: String(siJson.data.lastSyncedAt || ''),
+            lastSyncError: String(siJson.data.lastSyncError || ''),
+          });
+        }
+      } catch {
+        // Ignore transient poll errors
       }
-    } catch {
-      // Ignore transient poll errors
     }
   };
 
@@ -614,7 +623,7 @@ export default function MechanicPortal({ defaultTab = 'dashboard' }: MechanicPor
           </div>
 
           <div className="text-center space-y-2">
-            <img src="/icons/mechanic-192.png" alt="FLEDX Mechanic" className="w-16 h-16 rounded-2xl mx-auto shadow-sm border border-slate-200" />
+            <img src={withBasePath('/mechanic/icons/mechanic-192.png', import.meta.env.BASE_URL)} alt="FLEDX Mechanic" className="w-16 h-16 rounded-2xl mx-auto shadow-sm border border-slate-200" />
             <h1 className="font-display text-2xl font-bold text-[#102139]">{t.appTitle}</h1>
             <p className="text-xs text-slate-500">{t.appSubtitle}</p>
           </div>
@@ -764,7 +773,7 @@ export default function MechanicPortal({ defaultTab = 'dashboard' }: MechanicPor
       {/* Header */}
       <header className="bg-[#102139] text-white px-3 sm:px-6 py-2.5 min-h-14 flex items-center justify-between gap-2 shadow-md">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-          <img src="/icons/mechanic-192.png" alt="Mechanic" className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-white/20 shrink-0" />
+          <img src={withBasePath('/mechanic/icons/mechanic-192.png', import.meta.env.BASE_URL)} alt="Mechanic" className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-white/20 shrink-0" />
           <div className="min-w-0">
             <h1 className="font-display font-bold text-sm sm:text-base truncate">{t.appTitle}</h1>
             <p className="text-[11px] text-[#16C5AC] truncate">{t.workshop}: {String(mechanic.Workshop || 'Main Abu Dhabi')}</p>

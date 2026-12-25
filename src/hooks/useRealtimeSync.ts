@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isStaticOrExternalGasBackend } from '../utils/appRouting.ts';
 
 export type RealtimeConnectionStatus = 'LIVE' | 'SYNCING' | 'RECONNECTING' | 'OFFLINE';
 
@@ -73,9 +74,11 @@ export function useRealtimeSync(
   onDataChanged: (event?: RealtimeChangePayload) => Promise<unknown> | void,
   enabled = true
 ): UseRealtimeSyncResult {
-  const [status, setStatus] = useState<RealtimeConnectionStatus>(
-    typeof navigator !== 'undefined' && !navigator.onLine ? 'OFFLINE' : 'RECONNECTING'
-  );
+  const [status, setStatus] = useState<RealtimeConnectionStatus>(() => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return 'OFFLINE';
+    if (typeof window !== 'undefined' && isStaticOrExternalGasBackend(window.location.hostname)) return 'LIVE';
+    return 'RECONNECTING';
+  });
   const [version, setVersion] = useState<number>(0);
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
   const [lastEvent, setLastEvent] = useState<RealtimeChangePayload | null>(null);
@@ -140,13 +143,18 @@ export function useRealtimeSync(
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return;
 
+    const staticHost = isStaticOrExternalGasBackend(window.location.hostname);
     let es: EventSource | null = null;
     let bc: BroadcastChannel | null = null;
     let versionTimer: number | null = null;
     let cancelled = false;
 
+    if (staticHost) {
+      setStatus(navigator.onLine ? 'LIVE' : 'OFFLINE');
+    }
+
     const connectSse = () => {
-      if (cancelled || typeof EventSource === 'undefined') return;
+      if (staticHost || cancelled || typeof EventSource === 'undefined') return;
       try {
         es = new EventSource('/api/events/stream');
         es.onopen = () => {
@@ -205,7 +213,7 @@ export function useRealtimeSync(
 
     // Lightweight version-check fallback (every 3s while tab is active; only triggers refresh when version or bootId changes)
     const checkVersion = async () => {
-      if (cancelled || document.hidden || !navigator.onLine) return;
+      if (staticHost || cancelled || document.hidden || !navigator.onLine) return;
       try {
         const res = await fetch('/api/sync/version', { cache: 'no-store' });
         if (!res.ok) return;
@@ -221,11 +229,13 @@ export function useRealtimeSync(
       }
     };
 
-    versionTimer = window.setInterval(checkVersion, 3000);
+    if (!staticHost) {
+      versionTimer = window.setInterval(checkVersion, 3000);
+    }
 
     const onOnline = () => {
-      setStatus('RECONNECTING');
-      checkVersion();
+      setStatus(staticHost ? 'LIVE' : 'RECONNECTING');
+      if (!staticHost) checkVersion();
     };
     const onOffline = () => setStatus('OFFLINE');
     const onVisible = () => {

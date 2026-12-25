@@ -422,16 +422,36 @@ function setProp_(key, val) {
   PropertiesService.getScriptProperties().setProperty(key, val);
 }
 
+var _cachedSpreadsheetId_ = '';
+var _cachedSpreadsheet_ = null;
+var _cachedSheetsByName_ = {};
+var _ensuredHeadersByName_ = {};
+
 function getSpreadsheet_() {
-  var id = getProp_(PROP_KEYS.SPREADSHEET_ID) || DEFAULT_CENTRAL_SPREADSHEET_ID;
-  if (!id || id === '1MvA0FjqNdNYCQQnduEBrrdiIxMdIhm-Ohk-dBhoBgy4') {
-    id = DEFAULT_CENTRAL_SPREADSHEET_ID;
-    setProp_(PROP_KEYS.SPREADSHEET_ID, id);
+  if (_cachedSpreadsheet_) return _cachedSpreadsheet_;
+  if (!_cachedSpreadsheetId_) {
+    var storedId = getProp_(PROP_KEYS.SPREADSHEET_ID);
+    var id = storedId || DEFAULT_CENTRAL_SPREADSHEET_ID;
+    if (!id || id === '1MvA0FjqNdNYCQQnduEBrrdiIxMdIhm-Ohk-dBhoBgy4') {
+      id = DEFAULT_CENTRAL_SPREADSHEET_ID;
+      setProp_(PROP_KEYS.SPREADSHEET_ID, id);
+    } else if (!storedId) {
+      setProp_(PROP_KEYS.SPREADSHEET_ID, id);
+    }
+    _cachedSpreadsheetId_ = id;
   }
-  if (!getProp_(PROP_KEYS.SPREADSHEET_ID)) {
-    setProp_(PROP_KEYS.SPREADSHEET_ID, id);
+  _cachedSpreadsheet_ = SpreadsheetApp.openById(_cachedSpreadsheetId_);
+  return _cachedSpreadsheet_;
+}
+
+function getSheetCached_(sheetName) {
+  if (Object.prototype.hasOwnProperty.call(_cachedSheetsByName_, sheetName)) {
+    return _cachedSheetsByName_[sheetName];
   }
-  return SpreadsheetApp.openById(id);
+  var ss = getSpreadsheet_();
+  var sheet = ss.getSheetByName(sheetName) || null;
+  _cachedSheetsByName_[sheetName] = sheet;
+  return sheet;
 }
 
 function jsonOk_(message, data) {
@@ -872,8 +892,7 @@ function withLock_(fn) {
 }
 
 function getAllRows_(sheetName) {
-  var ss = getSpreadsheet_();
-  var sheet = ss.getSheetByName(sheetName);
+  var sheet = getSheetCached_(sheetName);
   if (!sheet || sheet.getLastRow() <= 1) return [];
   var values = sheet.getDataRange().getValues();
   var headers = values[0];
@@ -891,19 +910,28 @@ function getAllRows_(sheetName) {
 }
 
 function ensureSheetWithHeaders_(sheetName) {
+  if (_ensuredHeadersByName_[sheetName]) {
+    var cached = getSheetCached_(sheetName);
+    if (cached) return cached;
+  }
   var ss = getSpreadsheet_();
-  var sheet = ss.getSheetByName(sheetName);
+  var sheet = getSheetCached_(sheetName);
   var headers = FLEDX_HEADERS[sheetName] || [];
   if (!sheet) {
     sheet = ss.insertSheet(sheetName);
+    _cachedSheetsByName_[sheetName] = sheet;
   }
-  if (headers.length === 0) return sheet;
+  if (headers.length === 0) {
+    _ensuredHeadersByName_[sheetName] = true;
+    return sheet;
+  }
   var lastRow = sheet.getLastRow();
   var lastCol = sheet.getLastColumn();
   if (lastRow === 0 || lastCol === 0) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#102139').setFontColor('#FFFFFF');
     sheet.setFrozenRows(1);
+    _ensuredHeadersByName_[sheetName] = true;
     return sheet;
   }
   var row1 = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h || '').trim(); });
@@ -921,6 +949,7 @@ function ensureSheetWithHeaders_(sheetName) {
     sheet.getRange(1, startCol, 1, missing.length).setValues([missing]);
     sheet.getRange(1, startCol, 1, missing.length).setFontWeight('bold').setBackground('#102139').setFontColor('#FFFFFF');
   }
+  _ensuredHeadersByName_[sheetName] = true;
   return sheet;
 }
 
